@@ -308,6 +308,19 @@ img,svg,table{max-width:100%}
  .capy img{width:100%;height:auto}
 }
 
+/* ---------- UI audit fixes: touch targets ---------- */
+@media (max-width:719px){
+ .btn.sm,.lang button,.tb{min-height:44px}
+ .btn.sm{padding:10px 14px}
+ .check{width:44px;height:44px}
+ .rate .pill{min-width:40px;min-height:44px;padding:0 4px}
+ .rate .pills{flex-wrap:wrap}
+}
+@media (max-width:1023px){
+ .btn.sm{min-height:40px}
+}
+@media (max-width:719px){ .foot button,.foot a{min-height:44px;display:inline-flex;align-items:center} }
+
 </style>
 </head>
 <body>
@@ -403,7 +416,7 @@ de:{
  skillsToday:'Heute genutzte Fertigkeiten',noneLogged:'Noch nichts festgehalten – öffne Werkzeuge und tippe, wie es war.',
  emoToday:'Gefühls-Checks heute:',notesTher:'Notizen für die Therapie (optional)',
  weekCard:'Diese Woche',copyWeek:'📋 Wochenzusammenfassung für meine Therapeutin kopieren',
- mood14:'Stimmung, letzte 14 Tage',mood:'Stimmung (1–5)',sleepRow:'Schlaf (h)',
+ mood14:'Stimmung, letzte 14 Tage',moodRow:'Stimmung (1–5)',sleepRow:'Schlaf (h)',
  urgeAlertT:'Du hast einen starken Drang, dir selbst weh zu tun',
  urgeAlertB:'Danke, dass du das ehrlich festhältst. Dieser Drang ist ernst, und du verdienst jetzt Unterstützung. Nutze bitte deinen Krisenplan, kontaktiere deine Therapeutin oder erreiche jemanden unten.',
  openSupport:'Hilfe & mein Plan öffnen',skillsNow:'Fertigkeiten für diesen Moment',
@@ -569,7 +582,7 @@ en:{
  skillsToday:'Skills I used today',noneLogged:'None logged yet — open Skills and tap how it went.',
  emoToday:'Emotion checks today:',notesTher:'Notes for therapy (optional)',
  weekCard:'This week',copyWeek:'📋 Copy week summary for my therapist',
- mood14:'Mood, last 14 days',mood:'Mood (1–5)',sleepRow:'Sleep (h)',
+ mood14:'Mood, last 14 days',moodRow:'Mood (1–5)',sleepRow:'Sleep (h)',
  urgeAlertT:'You rated a strong urge to hurt yourself',
  urgeAlertB:'Thank you for being honest here. That urge is serious and you deserve support <b>right now</b>. Please use your crisis plan, contact your therapist, or reach someone below.',
  openSupport:'Open support & my plan',skillsNow:'Skills for this moment',
@@ -926,7 +939,7 @@ function viewDiary(){const td=todayStr(),d=dia(td),sl=S.skillLog[td]||{},wk=Arra
  const el=S.emotionLog.filter(e=>ymd(new Date(e.ts))===td);
  const cell=(v)=>`<td class="${v?'v'+Math.min(5,v):''}">${v??''}</td>`;
  const tbl=`<div style="overflow-x:auto"><table class="wk"><thead><tr><th></th>${wk.map(x=>`<th>${new Date(x+'T12:00').toLocaleDateString(loc(),{weekday:'short'})}</th>`).join('')}</tr></thead><tbody>
- <tr><td>${L('mood')}</td>${wk.map(x=>cell((S.checkins[x]||{}).mood)).join('')}</tr>
+ <tr><td>${L('moodRow')}</td>${wk.map(x=>cell((S.checkins[x]||{}).mood)).join('')}</tr>
  ${DIARY_KEYS.map((k,i)=>`<tr><td>${esc(emoL[i])}</td>${wk.map(x=>cell(((S.diary[x]||{}).emo||{})[k])).join('')}</tr>`).join('')}
  ${urgeL.map(u=>`<tr><td>${esc(u)}</td>${wk.map(x=>cell(((S.diary[x]||{}).urge||{})[u])).join('')}</tr>`).join('')}
  <tr><td>${L('skills')}</td>${wk.map(x=>cell(Object.keys(S.skillLog[x]||{}).length||'')).join('')}</tr>
