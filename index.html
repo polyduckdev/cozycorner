@@ -275,6 +275,33 @@ img,svg,table{max-width:100%}
  #printArea th,#printArea td{border:1px solid #999;padding:4px;text-align:left;vertical-align:top}
 }
 
+/* ---------- phone UX polish (final overrides, phones only) ---------- */
+@media (max-width:719px){
+ :root{--tabh:64px}
+ .tabbar{display:grid!important;grid-template-columns:repeat(5,1fr);gap:2px;padding:6px 6px calc(6px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--surface) 94%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 -8px 24px -16px rgba(60,35,15,.35)}
+ .tabbar button{min-height:54px;border-radius:16px;font-size:.7rem;font-weight:700}
+ .tabbar button[aria-current=page] .ti{transform:translateY(-1px) scale(1.08)}
+ .tabbar .ti{transition:transform .2s cubic-bezier(.3,1.6,.5,1)}
+ main{padding-bottom:calc(var(--tabh) + 40px + env(safe-area-inset-bottom))!important}
+ #focusbar{bottom:calc(var(--tabh) + 10px + env(safe-area-inset-bottom))!important;left:10px!important;right:10px!important;border-radius:20px}
+ #toasts{bottom:calc(var(--tabh) + 14px + env(safe-area-inset-bottom))!important}
+ /* dialogs become bottom sheets */
+ dialog{position:fixed;margin:0!important;top:auto!important;bottom:0!important;left:0!important;right:0!important;width:100vw!important;max-width:100vw!important;max-height:88vh;border-radius:24px 24px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
+ dialog::backdrop{background:rgba(40,25,15,.35)}
+ /* inputs at 16px stop iOS from zooming the page */
+ input,textarea,select{font-size:16px!important}
+ .card{padding:14px}
+ .top h1{font-size:1.5rem}
+ .row{gap:8px}
+ .btn{font-size:.95rem}
+ .sec-h{margin-bottom:8px}
+}
+@media (max-width:719px){
+ /* header quick buttons look like buttons, not text */
+ .quick button,.quick a{border:1.5px solid var(--line);background:var(--surface);border-radius:99px;min-height:40px;padding:0 14px;font-weight:650;color:var(--text);box-shadow:0 1px 0 rgba(120,80,40,.06)}
+ .quick button:active,.quick a:active{transform:scale(.96)}
+}
+
 </style>
 </head>
 <body>
@@ -357,7 +384,7 @@ de:{
  reviewDue:'Überprüfung fällig',reviewed:'✓ Überprüft',edit:'Bearbeiten',
  waitingTitle:'⏳ Wartet auf',waitEmpty:'Niemand hält dich auf.',someTitle:'☁ Irgendwann / vielleicht',someHint:'Kein Schuldgefühl. Ideen dürfen hier ruhen.',someEmpty:'Leer.',
  weekTitle:'Diese Woche 📅',weekHint:'Ein ruhiger Blick nach vorn. Überfälliges bekommt einfach ein neues Datum – kein schlechtes Gewissen.',
- overdueT:'Überfällig – wähle einen neuen Tag',nothingDue:'Nichts fällig. Wunderbar.',startsLater:'⏳ Startet später (bis dahin ausgeblendet)',
+ overdueT:'Noch offen aus früheren Tagen – verschieb sie einfach, ohne Schuld',nothingDue:'Nichts fällig. Wunderbar.',startsLater:'⏳ Startet später (bis dahin ausgeblendet)',
  // skills
  toolkit:'Dein Werkzeugkasten 🧰',toolkitBody:'Fertigkeiten aus der DBT (Achtsamkeit, Stresstoleranz, Emotionsregulation, zwischenmenschliche Fähigkeiten) plus Hilfen für ADHS und Stimmungstiefs. Öffne eine Fertigkeit, probiere sie aus und halte fest, wie es war – das fließt ins Tagebuch.',
  kitBtn:'💛 Schwerer-Moment-Set',emoBtn:'🔎 Gefühls-Check (geführt)',searchSk:'Fertigkeiten suchen…',all:'Alle',
@@ -525,7 +552,7 @@ en:{
  reviewDue:'review due',reviewed:'✓ Reviewed',edit:'Edit',
  waitingTitle:'⏳ Waiting for',waitEmpty:'Nobody is holding you up.',someTitle:'☁ Someday / maybe',someHint:'No guilt. Ideas can rest here.',someEmpty:'Empty.',
  weekTitle:'This week 📅',weekHint:'A calm look ahead. Overdue things just get a new date, not a guilt trip.',
- overdueT:'Overdue — pick a new day',nothingDue:'Nothing due. Lovely.',startsLater:'⏳ Starts later (hidden until then)',
+ overdueT:'Still open from earlier — just move it, no guilt',nothingDue:'Nothing due. Lovely.',startsLater:'⏳ Starts later (hidden until then)',
  toolkit:'Your toolkit 🧰',toolkitBody:'Skills from DBT (mindfulness, distress tolerance, emotion regulation, interpersonal) plus ADHD and low-mood helpers. Tap a skill, try it, and log how it went — it feeds your Diary.',
  kitBtn:'💛 Rough moment kit',emoBtn:'🔎 Emotion check (guided)',searchSk:'Search skills…',all:'All',
  whenL:'When:',triedIt:'I tried it:',noSkill:'No skills match.',usedToday:'used today',doGuided:'Do it guided',addJoyToday:'+ Add a joy task to today',
@@ -815,7 +842,8 @@ function viewToday(){
  const now=Date.now(),th=(S.therapy||[]).slice().sort((a,b)=>a.when<b.when?-1:1),nextTh=th.filter(x=>new Date(x.when).getTime()>=now-36e5);
  out+=card(TX('Therapietermine 🗓','Therapy appointments 🗓'),`${nextTh.length?`<ul class="tasks">${nextTh.map(x=>{const d=new Date(x.when);return`<li class="task"><span class="tbody"><span class="ttitle">${d.toLocaleString(loc(),{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</span>${x.note?`<span class="cue">${esc(x.note)}</span>`:''}</span><span class="tact"><button class="btn sm ghost" data-a="ics-th" data-id="${x.id}" aria-label="${TX('Im Kalender speichern','Save to calendar')}">📅</button><button class="btn sm ghost" data-a="th-del" data-id="${x.id}">✕</button></span></li>`}).join('')}</ul>`:`<p class="empty">${TX('Noch kein Termin eingetragen.','No appointment entered yet.')}</p>`}
  <form data-form="therapy" class="dform" style="margin-top:10px"><div class="grid2"><label>${TX('Datum','Date')}<input type="date" name="d" required></label><label>${TX('Uhrzeit','Time')}<input type="time" name="t" required></label></div><label>${TX('Notiz (optional, z. B. Praxis, Thema)','Note (optional, e.g. clinic, topic)')}<input name="n" maxlength="80"></label><div class="row end"><button class="btn primary">${TX('Termin speichern','Save appointment')}</button></div></form>`,'sage');
- out+=actCard();
+ out+=freshCard()+actCard();
+ out+=tipCard();
  if(!S.onboarded)out+=card(L('onbTitle'),`<p>${L('onbBody')}</p><ol>${L('onbSteps').map(x=>`<li>${x}</li>`).join('')}</ol><div class="row"><button class="btn primary" data-a="onboard">${L('gotIt')}</button><button class="btn" data-a="examples">${L('addExamples')}</button></div>`,'soft');
  const mood=L('mood');
  out+=card(L('moodQ'),`<div class="mood" role="group" aria-label="${L('moodQ')}">${[1,2,3,4,5].map(n=>`<button data-a="mood" data-v="${n}" class="${ci.mood===n?'on':''}" aria-pressed="${ci.mood===n}"><span aria-hidden="true">${['😞','😕','😐','🙂','😄'][n-1]}</span><span>${mood[n-1]}</span></button>`).join('')}</div>
@@ -1024,7 +1052,14 @@ de:[
   ['Notfall-Button „Hilfe jetzt“','Zeigt Telefonnummern (in Deutschland u. a. Telefonseelsorge 0800 111 0 111 und 116 123) und einen eigenen Sicherheitsplan.'],
   ['Tastenkürzel','„/“ springt in die Schnellerfassung.'],
   ['Handy','Untere Leiste für Heute, Woche, Eingang und Projekte. Der runde Plus-Knopf öffnet die Schnellerfassung.'],
-  ['Sprache wechseln','Oben rechts der Schalter DE / EN.']]}
+  ['Sprache wechseln','Oben rechts der Schalter DE / EN.']]},
+ {t:'Warum es so gebaut ist',d:'Die Bausteine beruhen auf Forschung. Keine Diagnose, keine Versprechen.',f:[
+  ['Wenn–dann-Pläne','Aufgaben mit „Wenn … → …“ legen fest, wann und wo du anfängst. Metaanalysen finden dafür mittlere bis große Effekte (Gollwitzer & Sheeran, 2006).'],
+  ['Erst handeln, dann fühlen','Der Stimmungs-Log und die kleinen Aktivitäten folgen der Behavioral Activation, einer gut untersuchten Methode bei depressiven Verstimmungen.'],
+  ['Wenig Energie = kleine Schritte','Bei niedriger Energie zeigt Heute nur wenige kurze Aufgaben.'],
+  ['Erinnerungen und Unterstützung','Erinnerungen und Kontakt zu Menschen senken Abbrüche (Überblick 2025). Darum gibt es Erinnerungen, eine Check-in-Zeit und die Hilfe-Schaltfläche.'],
+  ['Kein Schuldgefühl','Offene Aufgaben werden verschoben, nicht als Versagen gezählt. Einen Neuanfang gibt es montags und am 1. des Monats.'],
+  ['Ehrliche Grenzen','Apps helfen im Schnitt, aber nicht jedem gleich. Cozy Focus ersetzt keine Therapie. Bei einer Krise: „Hilfe jetzt“.']]}
 ],
 en:[
  {t:'Today',d:'Your home base (Today tab; on a phone it is the far-left bottom tab). Decide here what is enough for today.',f:[
@@ -1111,7 +1146,14 @@ en:[
   ['“Need support now?” button','Shows phone numbers (in Germany e.g. Telefonseelsorge 0800 111 0 111 and 116 123) and your own safety plan.'],
   ['Keyboard','“/” jumps to quick capture.'],
   ['Phone','Bottom bar for Today, Week, Inbox and Projects. The round plus button opens quick capture.'],
-  ['Switch language','The DE / EN switch at the top right.']]}
+  ['Switch language','The DE / EN switch at the top right.']]},
+ {t:'Why it is built this way',d:'The building blocks rest on research. No diagnosis, no promises.',f:[
+  ['If–then plans','Tasks with “When … → …” say when and where you start. Meta-analyses find medium to large effects (Gollwitzer & Sheeran, 2006).'],
+  ['Act first, feel later','The mood log and small activities follow behavioral activation, a well-studied method for low mood.'],
+  ['Low energy = small steps','With low energy, Today shows only a few short tasks.'],
+  ['Reminders and support','Reminders and contact with people reduce dropout (review, 2025). That is why there are reminders, a check-in time and the help button.'],
+  ['No guilt','Open tasks are moved, not counted as failure. A fresh start comes on Mondays and the 1st of the month.'],
+  ['Honest limits','Apps help on average, but not everyone equally. Cozy Focus does not replace therapy. In a crisis: “Need support now?”']]}
 ]};
 
 /* ---------- settings view ---------- */
@@ -1310,6 +1352,25 @@ function therapyIcs(x){const st=new Date(x.when),de=LANG==='de';
   'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsEsc(de?'Therapietermin morgen':'Therapy appointment tomorrow'),'TRIGGER:-P1D','END:VALARM',
   'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsEsc(de?'Therapietermin in 2 Stunden':'Therapy appointment in 2 hours'),'TRIGGER:-PT2H','END:VALARM','END:VEVENT','END:VCALENDAR'])}
 
+/* ---------- evidence-informed tips + fresh-start prompt (Today) ---------- */
+const TIPS=[
+ {t:['Wenn–dann-Pläne','Wenn–dann-Pläne'],b:['Ein Plan der Form „Wenn ich X tue, dann Y“ hilft beim Umsetzen. Eine Metaanalyse (Gollwitzer & Sheeran, 2006) fand einen mittleren bis großen Effekt, besonders bei Hürden.','An if–then plan (“When I do X, I will do Y”) helps you act. A meta-analysis (Gollwitzer & Sheeran, 2006) found a medium-to-large effect, especially for obstacles.']},
+ {t:['Erst handeln, dann fühlen','Act first, feel later'],b:['Bei Antriebslosigkeit hilft oft eine kleine Aktivität vor der Stimmung. Behavioral Activation ist gut untersucht, auch in Apps (Pilotstudie zu Moodivate).','When motivation is low, a small activity often comes before the mood lifts. Behavioral activation is well studied, including in apps (pilot study of Moodivate).']},
+ {t:['Kleine erste Schritte','Small first steps'],b:['Zwei Minuten reichen zum Anfangen. Bei wenig Energie zuerst die Aufgaben mit 2–5 Minuten wählen.','Two minutes is enough to start. With low energy, pick the 2–5 minute tasks first.']},
+ {t:['Erinnerungen helfen beim Dranbleiben','Reminders help you stick with it'],b:['Erinnerungen und menschliche Unterstützung gehören zu den Dingen, die Abbrüche bei digitalen Mental-Health-Angeboten senken (Überblick 2025). Lege eine feste Check-in-Zeit fest.','Reminders and human support are among the things that reduce dropout in digital mental health programmes (review, 2025). Set a fixed check-in time.']},
+ {t:['Ein frischer Start','A fresh start'],b:['Montage und der 1. des Monats sind beliebte Anlässe für einen Neuanfang. Solche Momente werden in Studien zu Engagement-Techniken genutzt (npj Digital Medicine, 2021).','Mondays and the 1st of the month are popular moments to begin again. Studies of engagement techniques use such moments (npj Digital Medicine, 2021).']},
+ {t:['Ehrlich zu Apps','Honest about apps'],b:['Mental-Health-Apps wirken im Schnitt, aber viele Menschen nutzen sie nicht lange. Eine Metaanalyse von 92 Studien fand eine moderate Wirkung (g = 0,43). Weniger Aufwand und eine feste Routine helfen eher als viele Funktionen.','Mental health apps help on average, but many people stop using them. A meta-analysis of 92 trials found a moderate effect (g = 0.43). Less effort and a fixed routine help more than many features.']},
+];
+function tipCard(){
+ const i=(Math.floor(Date.now()/864e5)+(ui.tipOff||0))%TIPS.length,x=TIPS[i],de=LANG==='de';
+ return card(de?'Kleiner Tipp 💡':'Small tip 💡',`<p><b>${esc(x.t[de?0:1])}</b></p><p class="small">${esc(x.b[de?0:1])}</p><div class="row end"><button class="btn sm ghost" data-a="tip-next">${de?'Anderer Tipp':'Another tip'}</button></div>`,'soft')
+}
+function freshCard(){
+ const d=new Date(),mon=d.getDay()===1,first=d.getDate()===1;
+ if(!mon&&!first)return'';
+ return card(TX('Neuer Anfang 🌱','A fresh start 🌱'),`<p class="small">${TX('Ein neuer Abschnitt – ganz ohne Rückstand. Wähle heute zwei bis drei Aufgaben, mehr nicht.','A new stretch – no backlog to catch up on. Pick two or three tasks for today, no more.')}</p>`,'sage')
+}
+
 /* ---------- capture: extra fields (due / remind) ---------- */
 function capExtra(){const f=$('#capture');if(!f||$('#capMore'))return;
  f.insertAdjacentHTML('beforeend',`<button type="button" class="btn ghost sm" id="capToggle" aria-expanded="false" aria-controls="capMore">⏰ ${TX('Fällig / Erinnern','Due / remind')}</button>`);
@@ -1377,6 +1438,7 @@ const ACT={
  'f-break':()=>{S.focus={taskId:null,title:TX('Pause','Break'),cue:'',endsAt:Date.now()+3e5,total:3e5,startedAt:Date.now(),finished:false};commit()},
  'f-done':e=>{const f=S.focus,t=f&&f.taskId&&task(f.taskId);if(t){const m=Math.max(1,Math.round((Date.now()-f.startedAt)/6e4));t.actual=(t.actual||0)+m;S.focus=null;completeTask(t,e.target)}else{S.focus=null;commit()}},
  smod:d=>{ui.skillMod=d.v;render()},
+ 'tip-next':()=>{ui.tipOff=(ui.tipOff||0)+1;render()},
  'skill-use':d=>{const l=S.skillLog[todayStr()]||(S.skillLog[todayStr()]={});l[d.id]=l[d.id]===+d.v?undefined:+d.v;if(l[d.id]===undefined)delete l[d.id];ui.openSkills.add(d.id);if(l[d.id])learnFrom(d.id,+d.v);commit();if(l[d.id])toast(TX('Notiert – das ist Skill-Übung. 🌿','Logged — that’s skill practice. 🌿'))},
  'dia-set':d=>{const x=dia(todayStr())[d.g];x[d.k]=x[d.k]===+d.v?undefined:+d.v;if(x[d.k]===undefined)delete x[d.k];commit()},
  'dia-sleep':d=>{const x=dia(todayStr());x.sleep=x.sleep===d.v?'':d.v;commit()},
