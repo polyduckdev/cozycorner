@@ -302,6 +302,12 @@ img,svg,table{max-width:100%}
  .quick button:active,.quick a:active{transform:scale(.96)}
 }
 
+/* ---------- capybara on phones: small, walks just above the tab bar, never covers text ---------- */
+@media (max-width:719px){
+ .capy{display:block!important;width:52px!important;left:0!important;bottom:calc(var(--tabh) + 4px + env(safe-area-inset-bottom))!important;--span:calc(100vw - 64px)!important;z-index:19}
+ .capy img{width:100%;height:auto}
+}
+
 </style>
 </head>
 <body>
@@ -738,7 +744,9 @@ function tone(f,t0,dur,vol,type='sine'){const c=actx();if(!c)return;const o=c.cr
 const SOUNDS={
  chime:{name:['Glockenspiel','Chime'],play:v=>{tone(880,0,1.2,v);tone(1320,0.05,1.0,v*0.5)}},
  bowl:{name:['Klangschale','Singing bowl'],play:v=>{tone(220,0,3,v*0.8);tone(440,0,2.4,v*0.25);tone(333,0,2.8,v*0.2)}},
- pop:{name:['Sanftes Poppen','Soft pop'],play:v=>{tone(520,0,0.12,v,'triangle');tone(780,0.04,0.1,v*0.6,'triangle')}},
+ pop:{name:['Sanftes Poppen','Soft pop'],play:v=>{tone(392,0,0.3,v*0.45,'sine');tone(587,0.05,0.25,v*0.2,'sine')}},
+ tick:{name:['Sanfter Tick','Soft tick'],play:v=>{tone(1046,0,0.06,v*0.25,'sine')}},
+ glass:{name:['Glas','Glass'],play:v=>{tone(1568,0,0.9,v*0.35,'sine');tone(2093,0.03,0.6,v*0.12,'sine')}},
  harp:{name:['Harfe','Harp'],play:v=>{[523,659,784,1046].forEach((f,i)=>tone(f,i*0.09,1.1,v*0.6))}},
  wood:{name:['Holzklopfen','Wood block'],play:v=>{tone(660,0,0.08,v,'square')}},
  rain:{name:['Regentropfen','Raindrops'],play:v=>{[0,0.12,0.3,0.42].forEach((d,i)=>tone(1200+i*200,d,0.25,v*0.35))}}
@@ -749,7 +757,7 @@ function play(kind){if(!S||!S.settings.sound)return;const name=S.settings.snd[ki
 /* ---------- state ---------- */
 const KEY='cozy-focus-v1';
 const defaults=()=>({tasks:[],projects:[],checkins:{},basics:{},reviews:{},skillLog:{},diary:{},emotionLog:[],focusLog:[],safety:'',focus:null,lastReview:null,lastExport:null,onboarded:false,therapy:[],learn:{},qlog:[],actlog:[],
- settings:{theme:'cozy',lang:'de',large:false,reduceMotion:false,sound:true,volume:0.5,snd:{done:'pop',timer:'bowl'},focusMins:15,notif:false,learn:true,checkinAt:'',checkinDone:'',pinHash:'',mail:'',
+ settings:{theme:'cozy',lang:'de',large:false,reduceMotion:false,sound:true,volume:0.5,tapSound:true,snd:{done:'pop',timer:'bowl',tap:'tick',remind:'harp'},focusMins:15,notif:false,learn:true,checkinAt:'',checkinDone:'',pinHash:'',mail:'',
   basics:['Wasser trinken','Etwas essen','Frische Luft oder dehnen','Medikamente / Vitamine (wie verschrieben)','Waschen / anziehen','Einem Menschen schreiben'],
   urges:['Drang, mich zurückzuziehen / zu vermeiden','Drang, impulsiv zu handeln','Drang, mir selbst weh zu tun'],
   joy:['Warme Dusche oder Bad','Lieblingslied, wirklich hinhören','Tee oder Kakao, langsam','Kurzer Spaziergang draußen','Einer Freundin etwas Nettes schreiben','20 Min. eines Spiels, das ich mag','Kuschelige Decke + Lieblingsserie','Zeichnen / Kritzeln / etwas machen'],
@@ -790,10 +798,10 @@ function completeTask(t,srcEl){
 
 /* ---------- reminders (in-app + optional browser notification) ---------- */
 function checkReminders(){const now=Date.now();let fired=false;const td=todayStr();
- (S.therapy||[]).forEach(x=>{const w=new Date(x.when).getTime();[[864e5,'d1',TX('Morgen Therapietermin','Therapy appointment tomorrow')],[72e5,'h2',TX('Therapietermin in 2 Stunden','Therapy appointment in 2 hours')]].forEach(([before,flag,label])=>{if(!x[flag]&&now>=w-before&&now<w){x[flag]=true;fired=true;const txt=`${label}${x.note?' · '+x.note:''}`;toast('🗓 '+txt);if(S.settings.notif&&'Notification' in window&&Notification.permission==='granted'){try{new Notification('Cozy Focus',{body:txt})}catch(e){}}}})});
+ (S.therapy||[]).forEach(x=>{const w=new Date(x.when).getTime();[[864e5,'d1',TX('Morgen Therapietermin','Therapy appointment tomorrow')],[72e5,'h2',TX('Therapietermin in 2 Stunden','Therapy appointment in 2 hours')]].forEach(([before,flag,label])=>{if(!x[flag]&&now>=w-before&&now<w){x[flag]=true;fired=true;const txt=`${label}${x.note?' · '+x.note:''}`;toast('🗓 '+txt);play('remind');if(S.settings.notif&&'Notification' in window&&Notification.permission==='granted'){try{new Notification('Cozy Focus',{body:txt})}catch(e){}}}})});
  S.tasks.forEach(t=>{if(t.status!=='done'&&t.due===td&&t.dueNotified!==td){t.dueNotified=td;fired=true;toast(`📅 ${TX('Heute fällig','Due today')}: ${t.title}`);
   if(S.settings.notif&&'Notification' in window&&Notification.permission==='granted'){try{new Notification('Cozy Focus',{body:`${TX('Heute fällig','Due today')}: ${t.title}`})}catch(e){}}}});
- S.tasks.forEach(t=>{if(t.remind&&!t.reminded&&t.status!=='done'&&new Date(t.remind).getTime()<=now){t.reminded=true;fired=true;toast(`⏰ ${t.title}`);
+ S.tasks.forEach(t=>{if(t.remind&&!t.reminded&&t.status!=='done'&&new Date(t.remind).getTime()<=now){t.reminded=true;fired=true;toast(`⏰ ${t.title}`);play('remind');
   if(S.settings.notif&&'Notification' in window&&Notification.permission==='granted'){try{new Notification('Cozy Focus',{body:t.title})}catch(e){}}}});
  if(fired){play('timer');save();render()}}
 setInterval(checkReminders,30000);
@@ -1165,9 +1173,11 @@ function viewSettings(){const s=S.settings,de=LANG==='de';
  <div class="pills">${pills([['de','Deutsch'],['en','English']],s.lang,'set-lang')}</div>
  <div class="pills" style="margin-top:8px">${pills([['cozy',de?'☕ Cozy (hell)':'☕ Cozy (light)'],['night',de?'🌙 Cozy Nacht':'🌙 Cozy night'],['auto',de?'Gerät folgen':'Follow device']],s.theme,'set-theme')}</div>
  <div class="set-list">${sw('large',de?'Größere Schrift':'Larger text')}${sw('reduceMotion',de?'Weniger Bewegung':'Less motion')}</div>`,'soft')+
- card(de?'Klänge 🔔':'Sounds 🔔',`<div class="set-list">${sw('sound',de?'Töne aktiv':'Sounds on')}</div>
+ card(de?'Klänge 🔔':'Sounds 🔔',`<div class="set-list">${sw('sound',de?'Töne aktiv':'Sounds on')}${sw('tapSound',de?'Ton beim Antippen von Knöpfen':'Sound when tapping buttons')}</div>
  <label class="set-field">${de?'Lautstärke':'Volume'} <input type="range" min="0" max="1" step="0.05" value="${s.volume}" data-set="volume" data-num="1"></label>
  <label class="set-field">${de?'Ton bei „Aufgabe erledigt“':'Sound when task is done'}<span class="row"><select data-snd="done">${selOpts(sndOpts,s.snd.done)}</select><button class="btn sm" data-a="snd-test" data-k="done">▶ ${de?'Hören':'Listen'}</button></span></label>
+ <label class="set-field">${de?'Ton beim Tippen':'Sound when tapping'}<span class="row"><select data-snd="tap">${selOpts(sndOpts,s.snd.tap)}</select><button class="btn sm" data-a="snd-test" data-k="tap">▶ ${de?'Hören':'Listen'}</button></span></label>
+ <label class="set-field">${de?'Ton bei Erinnerung':'Sound for reminders'}<span class="row"><select data-snd="remind">${selOpts(sndOpts,s.snd.remind)}</select><button class="btn sm" data-a="snd-test" data-k="remind">▶ ${de?'Hören':'Listen'}</button></span></label>
  <label class="set-field">${de?'Ton bei „Timer-Ende“':'Sound when timer ends'}<span class="row"><select data-snd="timer">${selOpts(sndOpts,s.snd.timer)}</select><button class="btn sm" data-a="snd-test" data-k="timer">▶ ${de?'Hören':'Listen'}</button></span></label>`)+
  card(de?'Erinnerungen & E-Mail ✉':'Reminders & email ✉',`<div class="set-list">${sw('notif',de?'Browser-Benachrichtigungen erlauben':'Allow browser notifications')}</div>
  <label class="set-field">${de?'Deine E-Mail-Adresse (für „Heute per Mail“)':'Your email address (for “Email today’s plan”)'}<input type="email" data-set="mail" value="${esc(s.mail)}" placeholder="name@example.com"></label>
@@ -1468,7 +1478,7 @@ const ACT={
 document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el)return;const f=ACT[el.dataset.a];if(f)f(el.dataset,e)});
 document.addEventListener('click',e=>{const g=e.target.closest('[data-guide]');if(g){e.preventDefault();const n=$('#g'+g.dataset.guide);n&&n.scrollIntoView({behavior:'smooth',block:'start'})}});
 
-document.addEventListener('click',e=>{const el=e.target.closest('.pill,.btn,.check,.ib,.navb,.tb,.mood button,.gr,.kitgrid button');if(!el||el.disabled)return;if(S.settings.sound){try{SOUNDS.wood.play(S.settings.volume*0.35)}catch(x){}}});
+document.addEventListener('click',e=>{const el=e.target.closest('.pill,.btn,.check,.ib,.navb,.tb,.mood button,.gr,.kitgrid button');if(!el||el.disabled)return;if(S.settings.sound&&S.settings.tapSound!==false){try{(SOUNDS[S.settings.snd.tap]||SOUNDS.tick).play(S.settings.volume)}catch(x){}}});
 const FORMS={
  act:f=>{(S.actlog=S.actlog||[]).push({ts:Date.now(),act:f.act.value,b:+f.b.value,a:+f.a.value});commit();toast(TX('Gespeichert. Gut, dass du hingeschaut hast.','Saved. Good that you looked.'))},
  therapy:f=>{const d=f.d.value,t=f.t.value;if(!d||!t)return;S.therapy=S.therapy||[];S.therapy.push({id:uid(),when:d+'T'+t,note:f.n.value.trim()});commit();toast(TX('Termin gespeichert. 🗓','Appointment saved. 🗓'))},
