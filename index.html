@@ -149,6 +149,13 @@ dialog::backdrop{background:rgba(40,25,15,.5)}
 @keyframes spark{to{transform:translate(var(--dx),var(--dy)) rotate(var(--rot));opacity:0}}
 html.rm *,html.rm *::before,html.rm *::after{animation:none!important;transition:none!important}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.capy{--span:calc(100vw - 330px);position:fixed;left:250px;bottom:6px;width:74px;height:58px;z-index:10;pointer-events:none;animation:capy 34s linear infinite}
+.capy svg{width:100%;height:100%;display:block;animation:bob .55s ease-in-out infinite alternate}
+@keyframes capy{0%{transform:translateX(0) scaleX(1)}49.9%{transform:translateX(var(--span)) scaleX(1)}50%{transform:translateX(var(--span)) scaleX(-1)}99.9%{transform:translateX(0) scaleX(-1)}100%{transform:translateX(0) scaleX(1)}}
+@keyframes bob{from{transform:translateY(0)}to{transform:translateY(-2px)}}
+html.rm .capy,html.rm .capy svg{animation:none}
+@media(prefers-reduced-motion:reduce){.capy,.capy svg{animation:none}}
+@media(max-width:840px){.capy{--span:calc(100vw - 110px);left:12px;bottom:72px}}
 @media(max-width:840px){
   .app{grid-template-columns:minmax(0,1fr)}
   .nav{position:fixed;top:auto;bottom:0;left:0;right:0;height:auto;flex-direction:row;padding:6px;z-index:30;border-right:0;border-top:1px solid var(--line);overflow-x:auto;gap:2px}
@@ -182,6 +189,20 @@ html.rm *,html.rm *::before,html.rm *::after{animation:none!important;transition
     <footer class="foot">Cozy Focus is a self-help tool, not therapy or medical advice. Everything stays on this device. <button class="link" data-a="support">Need support now?</button></footer>
   </main>
 </div>
+<div class="capy" aria-hidden="true"><svg viewBox="0 0 120 90" xmlns="http://www.w3.org/2000/svg">
+<ellipse cx="60" cy="50" rx="42" ry="28" fill="#9a6b43"/>
+<ellipse cx="60" cy="54" rx="34" ry="20" fill="#b48457" opacity=".5"/>
+<ellipse cx="96" cy="36" rx="18" ry="16" fill="#a77449"/>
+<ellipse cx="108" cy="42" rx="8" ry="6" fill="#7a4f2d"/>
+<circle cx="100" cy="32" r="2.6" fill="#2b1d12"/>
+<circle cx="88" cy="22" r="5" fill="#7a4f2d"/>
+<circle cx="88" cy="22" r="2.5" fill="#d8a9a0"/>
+<rect x="34" y="70" width="8" height="16" rx="3" fill="#7a4f2d"/>
+<rect x="50" y="72" width="8" height="14" rx="3" fill="#7a4f2d"/>
+<rect x="66" y="72" width="8" height="14" rx="3" fill="#7a4f2d"/>
+<rect x="80" y="70" width="8" height="16" rx="3" fill="#7a4f2d"/>
+<path d="M14 46 Q10 40 14 36" stroke="#7a4f2d" stroke-width="3" fill="none" stroke-linecap="round"/>
+</svg></div>
 <div id="focusbar" role="region" aria-label="Focus timer"></div>
 <div id="toasts" aria-live="polite"></div>
 <dialog id="dlg" aria-label="Dialog"><div id="dlgBody"></div></dialog>
