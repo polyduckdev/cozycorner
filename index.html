@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="cozy">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cozy Focus — gentle GTD with DBT, ADHD & low-mood tools</title>
+<meta name="description" content="A cozy, private, offline-friendly getting-things-done dashboard with DBT skills, a diary card, behavioral activation and ADHD-friendly focus tools.">
+<meta name="theme-color" content="#f7efe3">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%98%95%3C/text%3E%3C/svg%3E">
+<style>
+:root,[data-theme=cozy]{
+  --bg:#f7efe3;--surface:#fffaf2;--surface2:#f4e9d8;--text:#3b2f2a;--muted:#7a675b;--line:#e6d5bc;
+  --accent:#b8643b;--accent-rgb:184,100,59;--accent-ink:#fff8ef;--accent-soft:#f6dcc8;
+  --sage:#6a8c6e;--sage-soft:#dfe9d6;--warm:#d08f2f;--warm-soft:#f9e7c1;--rose:#c4695e;--sky:#5f8fae;
+  --glow:rgba(217,154,61,.20);--shadow:0 8px 24px rgba(120,80,40,.10);--r:18px;
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+}
+[data-theme=night]{
+  --bg:#1d1613;--surface:#2a201b;--surface2:#352923;--text:#f2e5d4;--muted:#b9a392;--line:#4a392f;
+  --accent:#e59a62;--accent-rgb:229,154,98;--accent-ink:#2a1a10;--accent-soft:#4a3226;
+  --sage:#9cc09e;--sage-soft:#2f3d31;--warm:#e8b360;--warm-soft:#4a3b22;--rose:#e0877c;--sky:#8bb7d6;
+  --glow:rgba(229,154,98,.13);--shadow:0 8px 24px rgba(0,0,0,.35);
+}
+*{box-sizing:border-box}
+html{font-size:17px;-webkit-text-size-adjust:100%}
+html.large{font-size:19.5px}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;color:var(--text);line-height:1.55;
+  background:var(--bg) radial-gradient(900px 420px at 85% -5%,var(--glow),transparent 60%) no-repeat fixed}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:8px}
+h1,h2,h3,.brand{font-family:var(--serif);font-weight:700;letter-spacing:.2px}
+h1{font-size:1.7rem;margin:0}h2{font-size:1.25rem;margin:0 0 .4rem}h3{font-size:1.05rem;margin:0 0 .3rem}
+p{margin:.3rem 0}
+.skip{position:absolute;left:-999px}.skip:focus{left:8px;top:8px;background:var(--surface);padding:8px 12px;z-index:99}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.app{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100vh}
+.nav{position:sticky;top:0;height:100vh;padding:18px 12px;background:var(--surface);border-right:1px solid var(--line);display:flex;flex-direction:column;gap:3px;overflow:auto}
+.brand{font-size:1.25rem;padding:6px 10px 14px}
+.nav button{display:flex;align-items:center;gap:10px;padding:11px 12px;border:0;background:none;border-radius:14px;text-align:left;font-weight:500;color:var(--muted)}
+.nav button:hover{background:var(--surface2)}
+.nav button[aria-current=page]{background:var(--accent-soft);color:var(--text);font-weight:650}
+.nav .ni{width:1.4em;text-align:center}
+.nav .badge{margin-left:auto;background:var(--accent);color:var(--accent-ink);border-radius:99px;font-size:.75rem;padding:0 8px;min-width:22px;text-align:center}
+.nav .sp{flex:1}
+main{padding:22px clamp(14px,3vw,38px) 130px;max-width:1000px;width:100%;min-width:0;margin:0 auto}
+.top{display:flex;gap:14px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;margin-bottom:12px}
+.top p{color:var(--muted);margin-top:2px}
+.quick{display:flex;gap:8px;flex-wrap:wrap}
+.capture{display:flex;gap:8px;margin:6px 0 18px}
+.capture input{flex:1;min-width:0;padding:14px 16px;border-radius:16px;border:2px solid var(--line);background:var(--surface);box-shadow:var(--shadow)}
+.capture input:focus{border-color:var(--accent);outline:none}
+.btn{border:1.5px solid var(--line);background:var(--surface);padding:9px 15px;border-radius:14px;font-weight:600;min-height:42px}
+.btn:hover{background:var(--surface2)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.primary:hover{filter:brightness(1.07)}
+.btn.sage{background:var(--sage-soft);border-color:var(--sage)}
+.btn.danger{color:var(--rose);border-color:var(--rose);background:none}
+.btn.ghost{background:none;border-color:transparent;color:var(--muted)}
+.btn.sm{padding:5px 11px;min-height:34px;font-size:.88rem}
+.link{background:none;border:0;color:var(--accent);text-decoration:underline;padding:4px 0;font-weight:600}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:18px 20px;margin-bottom:16px;box-shadow:var(--shadow)}
+.card>header{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.card.soft{background:var(--accent-soft);border-color:transparent}
+.card.sage{background:var(--sage-soft);border-color:transparent}
+.card.warm{background:var(--warm-soft);border-color:transparent}
+.muted{color:var(--muted)}.small{font-size:.88rem}
+.empty{color:var(--muted);padding:10px 2px;font-style:italic}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row.end{justify-content:flex-end}.row .sp{flex:1}
+.pills{display:flex;gap:7px;flex-wrap:wrap;margin:6px 0}
+.pill{border:1.5px solid var(--line);background:var(--surface);border-radius:99px;padding:6px 14px;min-height:38px;font-weight:550}
+.pill:hover{background:var(--surface2)}
+.pill.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.pill.good.on{background:var(--sage);border-color:var(--sage);color:#fff}
+.tasks{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.task{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:16px;background:var(--surface)}
+.task.is-done .ttitle{text-decoration:line-through;color:var(--muted)}
+.check{flex:none;width:30px;height:30px;margin-top:2px;border-radius:50%;border:2.5px solid var(--accent);background:none;position:relative}
+.check:hover{background:var(--accent-soft)}
+.is-done .check{background:var(--sage);border-color:var(--sage)}
+.is-done .check::after{content:"✓";color:#fff;position:absolute;inset:0;display:grid;place-items:center;font-weight:800}
+.tbody{flex:1;min-width:0;text-align:left;background:none;border:0;padding:2px 0}
+.tbody>span{display:block}
+.ttitle{font-weight:600;overflow-wrap:anywhere}
+.cue{font-size:.85rem;color:var(--sage);font-style:italic}
+.meta{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+.chip{font-size:.76rem;padding:1px 9px;border-radius:99px;background:var(--surface2);color:var(--muted);border:1px solid var(--line)}
+.chip.e-low{color:var(--sky)}.chip.e-med{color:var(--warm)}.chip.e-high{color:var(--rose)}
+.chip.k{background:var(--sage-soft);color:var(--text);border-color:transparent}
+.chip.due{background:var(--warm-soft);color:var(--text);border-color:transparent}
+.tact{display:flex;gap:4px;flex:none}
+.ib{width:38px;height:38px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface);font-size:1rem}
+.ib.on{background:var(--warm-soft);border-color:var(--warm)}
+.ib:hover{background:var(--surface2)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+label{display:block;font-size:.85rem;font-weight:600;color:var(--muted)}
+label>input,label>select,label>textarea{display:block;width:100%;margin-top:3px;padding:9px 11px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface);font-weight:400;color:var(--text)}
+textarea{resize:vertical}
+input[type=range]{padding:0;accent-color:var(--accent)}
+.mood{display:flex;gap:8px;flex-wrap:wrap}
+.mood button{display:flex;flex-direction:column;align-items:center;gap:0;padding:8px 12px;border:1.5px solid var(--line);border-radius:16px;background:var(--surface);min-width:64px}
+.mood button span:first-child{font-size:1.6rem}.mood button span:last-child{font-size:.74rem;color:var(--muted)}
+.mood button.on{border-color:var(--accent);background:var(--accent-soft)}
+.bar{height:10px;border-radius:99px;background:var(--surface2);overflow:hidden}.bar>i{display:block;height:100%;background:var(--sage);border-radius:99px}
+.skill{border:1px solid var(--line);border-radius:16px;background:var(--surface);margin-bottom:8px;padding:0 14px}
+.skill summary{cursor:pointer;padding:12px 0;list-style:none;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.skill summary::-webkit-details-marker{display:none}
+.skill summary::before{content:"▸";color:var(--accent)}.skill[open] summary::before{content:"▾"}
+.skill summary b{font-family:var(--serif);font-size:1.05rem}.skill summary span{color:var(--muted);font-size:.9rem}
+.skill .sb{padding:0 0 14px}.skill ol{margin:.4rem 0;padding-left:1.3rem}.skill li{margin:.2rem 0}
+.note{font-style:italic;color:var(--muted);font-size:.88rem}
+.kitgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0}
+.kitgrid button{padding:14px;border-radius:18px;border:1.5px solid var(--line);background:var(--surface2);text-align:left}
+.kitgrid button:hover{background:var(--accent-soft)}
+.kitgrid b{display:block}.kitgrid small{color:var(--muted)}
+.breath{display:grid;place-items:center;height:230px}
+#breathDot{width:110px;height:110px;border-radius:50%;background:radial-gradient(circle at 35% 30%,var(--warm-soft),var(--accent));box-shadow:0 0 50px var(--glow);display:grid;place-items:center;color:var(--accent-ink);font-weight:700;text-align:center;font-size:.95rem;transition:transform 4s ease-in-out}
+#breathDot.in{transform:scale(1.7)}#breathDot.out{transform:scale(1);transition-duration:6s}
+.gr{display:block;width:100%;text-align:left;padding:9px 12px;margin:5px 0;border-radius:12px;border:1.5px solid var(--line);background:var(--surface)}
+.gr.on{background:var(--sage-soft);border-color:var(--sage);text-decoration:line-through;color:var(--muted)}
+table.wk{width:100%;border-collapse:collapse;font-size:.85rem}
+.wk th,.wk td{border:1px solid var(--line);padding:5px 4px;text-align:center}
+.wk th:first-child,.wk td:first-child{text-align:left;padding-left:8px;white-space:nowrap}
+.wk .v1{background:rgba(var(--accent-rgb),.10)}.wk .v2{background:rgba(var(--accent-rgb),.20)}.wk .v3{background:rgba(var(--accent-rgb),.32)}.wk .v4{background:rgba(var(--accent-rgb),.46)}.wk .v5{background:rgba(var(--accent-rgb),.6)}
+.heat{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;max-width:330px}
+.heat i{aspect-ratio:1;border-radius:8px;background:var(--surface2);border:1px solid var(--line)}
+.heat i.l1{background:rgba(var(--accent-rgb),.25)}.heat i.l2{background:rgba(var(--accent-rgb),.5)}.heat i.l3{background:rgba(var(--accent-rgb),.8)}
+.trend{display:flex;align-items:flex-end;gap:5px;height:70px;max-width:380px}
+.trend i{flex:1;background:var(--sage);border-radius:6px 6px 0 0;min-height:3px}.trend i.none{background:var(--surface2)}
+.rev{display:flex;gap:10px;padding:8px 0;border-bottom:1px dashed var(--line)}.rev:last-child{border:0}
+.rev input{width:22px;height:22px;accent-color:var(--sage);flex:none;margin-top:3px}
+.foot{margin-top:28px;text-align:center;color:var(--muted);font-size:.85rem}
+#focusbar{position:fixed;left:50%;transform:translateX(-50%);bottom:16px;width:min(680px,calc(100% - 24px));z-index:20}
+.fb{background:var(--text);color:var(--bg);border-radius:20px;padding:12px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;box-shadow:0 10px 34px rgba(0,0,0,.3)}
+.fb .fl{flex:1;min-width:150px}.fb .ft{font-family:var(--serif);font-size:1.7rem;font-weight:700;line-height:1}
+.fb .fs{font-size:.8rem;opacity:.8}.fb .pr{height:5px;border-radius:9px;background:rgba(255,255,255,.2);margin-top:6px;overflow:hidden}.fb .pr i{display:block;height:100%;background:var(--warm)}
+.fb button{background:rgba(255,255,255,.14);color:inherit;border:0;border-radius:12px;padding:8px 12px;font-weight:600}
+.fb button.go{background:var(--sage);color:#fff}
+#toasts{position:fixed;left:50%;transform:translateX(-50%);bottom:96px;display:flex;flex-direction:column;gap:8px;z-index:60;width:min(520px,calc(100% - 24px))}
+.toast{background:var(--surface);border:1.5px solid var(--accent);border-radius:16px;padding:11px 16px;box-shadow:var(--shadow);display:flex;gap:10px;align-items:center;animation:pop .25s}
+.toast button{margin-left:auto}
+@keyframes pop{from{transform:translateY(10px);opacity:0}}
+dialog{border:0;padding:0;border-radius:24px;width:min(680px,calc(100% - 20px));max-height:calc(100% - 24px);background:var(--surface);color:var(--text);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(40,25,15,.5)}
+#dlgBody{padding:22px 24px}
+.dform label{margin:9px 0}.dform fieldset{border:1.5px dashed var(--line);border-radius:14px;margin:12px 0;padding:8px 12px}
+.spark{position:fixed;pointer-events:none;z-index:99;font-size:1.1rem;animation:spark .9s ease-out forwards}
+@keyframes spark{to{transform:translate(var(--dx),var(--dy)) rotate(var(--rot));opacity:0}}
+html.rm *,html.rm *::before,html.rm *::after{animation:none!important;transition:none!important}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:840px){
+  .app{grid-template-columns:minmax(0,1fr)}
+  .nav{position:fixed;top:auto;bottom:0;left:0;right:0;height:auto;flex-direction:row;padding:6px;z-index:30;border-right:0;border-top:1px solid var(--line);overflow-x:auto;gap:2px}
+  .brand,.nav .sp{display:none}
+  .nav button{flex-direction:column;gap:0;padding:6px 9px;font-size:.7rem;min-width:62px;text-align:center;position:relative}
+  .nav .badge{position:absolute;top:0;right:6px;margin:0}
+  main{padding-bottom:170px}
+  #focusbar{bottom:78px}#toasts{bottom:150px}
+  .grid2{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#view">Skip to content</a>
+<div class="app">
+  <nav id="nav" class="nav" aria-label="Main"></nav>
+  <main>
+    <header class="top">
+      <div id="hello"></div>
+      <div class="quick">
+        <button class="btn sage" data-a="kit" data-v="menu">💛 Rough moment</button>
+        <button class="btn" data-a="stuck">🧩 Stuck?</button>
+        <button class="btn" data-a="dump">🧠 Brain dump</button>
+      </div>
+    </header>
+    <form id="capture" class="capture" data-form="capture">
+      <input id="capIn" autocomplete="off" aria-label="Capture a thought" placeholder="Catch a thought… (press / to jump here)">
+      <button class="btn primary">Capture</button>
+    </form>
+    <section id="view" tabindex="-1"></section>
+    <footer class="foot">Cozy Focus is a self-help tool, not therapy or medical advice. Everything stays on this device. <button class="link" data-a="support">Need support now?</button></footer>
+  </main>
+</div>
+<div id="focusbar" role="region" aria-label="Focus timer"></div>
+<div id="toasts" aria-live="polite"></div>
+<dialog id="dlg" aria-label="Dialog"><div id="dlgBody"></div></dialog>
+
+<script>
+(()=>{'use strict';
+/* ---------- helpers ---------- */
+const KEY='cozy-focus-v1';
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const todayStr=()=>ymd(new Date());
+const addDays=(s,n)=>{const d=new Date(s+'T12:00:00');d.setDate(d.getDate()+n);return ymd(d)};
+const diffDays=(a,b)=>Math.round((new Date(a+'T12:00:00')-new Date(b+'T12:00:00'))/864e5);
+const fmtDate=s=>new Date(s+'T12:00:00').toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'});
+const fmtMins=n=>n<60?`${n} min`:`${Math.floor(n/60)}h${n%60?' '+n%60+'m':''}`;
+const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-4);
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const lines=t=>String(t).split('\n').map(s=>s.trim()).filter(Boolean);
+
+/* ---------- content: skills ---------- */
+const MODS=[['crisis','Get through it','🛟'],['mind','Mindfulness','🧘'],['emo','Emotions','🌦'],['inter','People','💬'],['adhd','Focus & ADHD','🧭'],['mood','Low mood','🌱']];
+const SKILLS=[
+{id:'stop',m:'crisis',n:'STOP',t:'Pause before you react',w:'A big urge to say, send or do something you might regret.',s:['Stop — freeze. Hands off the phone, keyboard, door.','Take a step back — breathe, move away from the trigger.','Observe — what am I feeling? What is the urge? What are the facts?','Proceed mindfully — choose the response that fits my goals.']},
+{id:'tipp',m:'crisis',n:'TIPP',t:'Calm your body fast',w:'Emotion is very high (about 7/10+) and thinking clearly feels impossible.',s:['Temperature — cold water on your face or a cold pack on cheeks/eyes for 30–60 seconds.','Intense exercise — a few minutes of jumping jacks, fast stairs or a brisk walk/run.','Paced breathing — breathe out longer than you breathe in (in 4, out 6).','Paired muscle relaxation — tense a muscle group as you breathe in, let go as you breathe out.'],note:'Skip the cold-water step if you have a heart condition or are unsure — ask your doctor first.'},
+{id:'accepts',m:'crisis',n:'ACCEPTS (distraction)',t:'Ride it out with something else',w:'You cannot fix it right now and need to get through the next hour.',s:['Activities — a show, game, walk, cleaning, craft.','Contributing — do something kind for someone.','Comparisons — remember times you coped with worse.','Emotions — create a different feeling (funny video, calm or upbeat music).','Pushing away — park it in an imaginary box for now; you will come back.','Thoughts — puzzles, counting, word games.','Sensations — ice cube, strong mint, hot shower, music loud.'],note:'Distraction is for getting through peaks. Using it all the time becomes avoidance.'},
+{id:'soothe',m:'crisis',n:'Self-soothe with the five senses',t:'Comfort through the body',w:'You feel raw, lonely or worn out.',s:['See — something beautiful: photos, window, candle.','Hear — a calming playlist or nature sounds.','Smell — tea, soap, lotion, fresh air.','Taste — warm drink or a slow bite of something you like.','Touch — blanket, warm shower, pet, soft clothes.']},
+{id:'improve',m:'crisis',n:'IMPROVE the moment',t:'Make a hard moment slightly better',w:'The situation will not change soon.',s:['Imagery — picture a safe, calm place or yourself coping.','Meaning — what small purpose can this hold?','Prayer / connection — to something bigger than you, in whatever way fits.','Relaxation — breathe, stretch, warm drink.','One thing at a time — only this minute.','Vacation — a short, deliberate break (10 min).','Encouragement — cheerlead yourself like a friend: “This is hard and I can do the next bit.”']},
+{id:'proscons',m:'crisis',n:'Pros & cons',t:'Think it through when an urge is loud',w:'An urge to do something that helps now but costs later.',s:['Write pros and cons of acting on the urge.','Write pros and cons of not acting (tolerating it).','Check short-term vs long-term for each.','Read it with Wise Mind, then decide.']},
+{id:'radical',m:'crisis',n:'Radical acceptance',t:'Stop fighting what already is',w:'You are stuck in “this shouldn’t be happening”.',s:['Notice you are fighting reality (“it’s not fair”, “it shouldn’t be”).','Remind yourself: it is what it is, and there are causes for it.','Accepting does not mean approving or liking it.','Relax your body: half-smile, open hands, loosen shoulders.','Do what the accepting person would do next.','Return to acceptance as often as needed — it is a repeat practice.']},
+{id:'urgesurf',m:'crisis',n:'Urge surfing',t:'Let an urge rise and fall',w:'A strong urge: to avoid, to lash out, to act on impulse.',s:['Notice the urge and name it: “urge to…”.','Find where it sits in your body.','Breathe and watch it like a wave: it builds, peaks, and usually fades if you do not feed it.','Do not act while the wave is up. Check again in 5 minutes.']},
+{id:'ground',m:'crisis',n:'5-4-3-2-1 grounding',t:'Come back to the room',w:'Panic, dissociation, spiralling thoughts.',s:['5 things you can see.','4 things you can touch.','3 things you can hear.','2 things you can smell.','1 thing you can taste.']},
+{id:'wisemind',m:'mind',n:'Wise Mind',t:'Balance feeling and thinking',w:'You are torn between “feel” and “logic”.',s:['Take 3 slow breaths.','Ask: “What does my wise mind know here?” and wait without forcing it.','Notice a calm inner “yes”, often in the belly or chest.','Take the next step that fits that.']},
+{id:'what',m:'mind',n:'Observe · Describe · Participate',t:'The three “what” skills',w:'You are lost in thoughts or feelings.',s:['Observe — notice sensations, thoughts, urges without reacting.','Describe — put words on it: “I notice the thought that…”.','Participate — throw yourself fully into the activity.']},
+{id:'onemind',m:'mind',n:'One-mindfully',t:'Do one thing at a time',w:'Scattered, overwhelmed, many tabs open in your head.',s:['Pick one thing.','Give it your full attention.','When your mind wanders (it will), gently return — no scolding.']},
+{id:'nonjudg',m:'mind',n:'Non-judgmentally',t:'Facts and feelings, not verdicts',w:'“I’m useless / lazy / a mess.”',s:['Catch the judgement (“bad”, “should”, “stupid”).','Swap in facts: what happened, what I felt, what I want.','Notice the tone — drop the harshness a notch.']},
+{id:'name',m:'emo',n:'Name the emotion',t:'Label it, rate it, find it in the body',w:'Something feels off but unclear.',s:['What happened (just facts)?','Name the feeling(s).','Rate intensity 0–10.','Where is it in the body? What is the urge?'],tool:'emo'},
+{id:'checkfacts',m:'emo',n:'Check the facts',t:'Does my reaction fit the situation?',w:'Strong emotion plus a story that feels certain.',s:['What is the event — what would a camera see?','What interpretations am I making? Which other explanations are possible?','Am I assuming a threat? How likely is it, really?','What is the worst case, and could I cope?','Does my emotion and its intensity fit the facts?'],tool:'emo'},
+{id:'opposite',m:'emo',n:'Opposite action',t:'Act against an unhelpful urge',w:'The emotion does not fit the facts, or acting on it makes things worse.',s:['Name the emotion and its urge.','Check: does it fit the facts? If not, go on.','Do the opposite of the urge — all the way (body language, voice, thoughts too).','Keep going until the feeling shifts a little.'],note:'Examples: sadness → get active; fear → approach gently; anger → step back and be kind; shame → share with someone safe.',tool:'emo'},
+{id:'solve',m:'emo',n:'Problem solving',t:'When the emotion fits, change the situation',w:'The feeling fits the facts and something can change.',s:['Describe the problem in one sentence.','Check the facts, set a small goal.','Brainstorm 3+ options (no judging yet).','Pick one, do it, then review how it went.']},
+{id:'please',m:'emo',n:'PLEASE',t:'Make your mind less vulnerable',w:'Everything feels harder than usual.',s:['PhysicaL illness — treat it, see a doctor, take meds as prescribed.','Eating — regular meals, not too much or too little.','Avoid mood-Altering substances.','Sleep — steady times, wind-down routine.','Exercise — gentle daily movement.'],note:'Use the Care basics on the Today page as your daily PLEASE check.'},
+{id:'master',m:'emo',n:'Build mastery',t:'One doable challenge a day',w:'You feel useless or stuck.',s:['Pick something slightly hard but doable (10–20 min).','Do it, then notice: “I did that.”','Raise the challenge a little over time.'],note:'On Today, tag a task as 💪 mastery.'},
+{id:'positives',m:'emo',n:'Accumulate positives',t:'Pleasant events now, values for later',w:'Life feels flat or grey.',s:['Short-term — do one pleasant thing today, and be present for it.','Long-term — pick a value, set a goal, take one small step.','Use the Joy list in Settings for ideas.'],tool:'joy'},
+{id:'cope',m:'emo',n:'Cope ahead',t:'Rehearse a hard situation',w:'An event you dread.',s:['Describe the situation and what might go wrong.','Pick skills you will use.','Imagine it in detail, coping well.','Rehearse once or twice, then let it go.']},
+{id:'validate',m:'emo',n:'Self-validation',t:'Make sense of your feelings',w:'“I shouldn’t feel this way.”',s:['Find the part that makes sense: “Given X, it makes sense that I feel Y.”','Say it kindly, out loud or in writing.','Then choose: change, accept, or soothe.']},
+{id:'dear',m:'inter',n:'DEAR MAN',t:'Ask for what you need or say no',w:'You need to ask for something or set a limit.',s:['Describe the situation — facts only.','Express how you feel / why it matters.','Assert — ask clearly or say no.','Reinforce — what is in it for them.','Mindful — stay on topic, repeat calmly.','Appear confident — steady voice and posture.','Negotiate — be willing to give to get.']},
+{id:'give',m:'inter',n:'GIVE',t:'Keep the relationship while you ask',w:'The relationship matters as much as the request.',s:['Gentle — no attacks or threats.','Interested — listen.','Validate — show you understand.','Easy manner — a little lightness.']},
+{id:'fast',m:'inter',n:'FAST',t:'Keep your self-respect',w:'You are tempted to give in or over-apologise.',s:['Fair — to you and to them.','(no) Apologies — only for real mistakes.','Stick to your values.','Truthful — no excuses or exaggeration.']},
+{id:'five',m:'adhd',n:'Just 5 minutes',t:'Lower the start-up cost',w:'You know what to do but cannot begin.',s:['Tell yourself: I only have to start, then I may stop.','Start a 5-minute timer (▶ on any task).','When it rings, decide again — often it is easier to continue.'],note:'Starting is the hard part of ADHD; this makes it small.'},
+{id:'ifthen',m:'adhd',n:'If–then plan',t:'Attach the task to a trigger',w:'Good intentions that vanish.',s:['Choose a trigger you already do: “When I finish coffee…”.','Add the action: “…then I open the document.”','Write it in the task’s “If–then cue” box so you see it.']},
+{id:'double',m:'adhd',n:'Body doubling',t:'Work beside someone',w:'Boring or dreaded tasks.',s:['Ask a friend to work in the same room or on a call.','Say what you will do for the next 25 minutes.','Or join a virtual co-working session.'],link:['https://www.focusmate.com','Focusmate (virtual body doubling)']},
+{id:'timebox',m:'adhd',n:'Make time visible',t:'Fight time blindness',w:'“It’ll only take a minute” keeps being wrong.',s:['Add a time estimate to tasks — then add 50%.','Use the timer so time has a shape.','Notice how long things really take (the app shows actual vs guess).']},
+{id:'extern',m:'adhd',n:'Get it out of your head',t:'Externalise memory',w:'Things keep slipping.',s:['Capture the second a thought appears (press /).','One inbox, not many.','Put visual cues where you will see them.']},
+{id:'shrink',m:'adhd',n:'Shrink the first step',t:'Make it ridiculously small',w:'Task paralysis.',s:['Ask: what is the tiniest first action? (“open the file”).','Add it as a step in the task’s “Tiny steps”.','Do only that. Then decide.']},
+{id:'reward',m:'adhd',n:'Reward right after',t:'Make it pay immediately',w:'Long-term payoff is not motivating.',s:['Pick a small treat (song, snack, 5 min of a game).','Take it directly after the task, not later.']},
+{id:'crumb',m:'adhd',n:'Leave a breadcrumb',t:'Make restarting easy',w:'You lose your place after interruptions.',s:['Before stopping, write the exact next step in the task notes.','Tomorrow you start from the breadcrumb, not from zero.']},
+{id:'decide',m:'adhd',n:'Cut decisions',t:'Spend fewer decisions',w:'Choosing drains you.',s:['Use “Pick a tiny task for me” in Stuck?.','Use defaults (same breakfast, same start time).','Plan at most 1–3 things a day.']},
+{id:'ba',m:'mood',n:'Behavioral activation',t:'Act first, mood follows',w:'You are waiting to “feel like it”.',s:['Pick one small activity from joy 🌿, mastery 💪 or meaning 💛.','Schedule it in Today — keep it small.','Do it even at 20% motivation.','Notice your mood before and after.'],note:'Therapy research on activity scheduling supports this; the Reflect page shows your own pattern.',tool:'joy'},
+{id:'basics',m:'mood',n:'Care basics',t:'Anchors for the day',w:'Everything slides when you are low.',s:['Water, food, a little movement or fresh air.','Wash/get dressed, meds if prescribed.','Reach one person, even with a text.']},
+{id:'rumin',m:'mood',n:'Name it and move',t:'Interrupt rumination',w:'Replaying the same thoughts.',s:['Notice: “I am ruminating.”','Describe the thought without arguing.','Move your attention to the senses (5-4-3-2-1) or to one tiny action.']},
+{id:'kind',m:'mood',n:'Talk to yourself like a friend',t:'A kinder inner voice',w:'Harsh self-criticism.',s:['What would I say to a friend in this exact spot?','Say that to yourself.','Then choose one small thing that helps.']}
+];
+const OPP={Sadness:'Opposite action for sadness: get active. Do one small thing (shower, walk, text someone). Avoid isolating.',Fear:'If the fear does not fit the facts and it is safe: approach gently instead of avoiding. Take one tiny step, stand tall, slow breathing.',Anger:'Gently avoid the person or topic, take a break, then be kind: soften voice and posture, imagine their side.',Shame:'If it does not fit your values: share it with someone safe and keep your head up. Do not hide.',Guilt:'If it does not fit: do not over-apologise or ruminate. If it fits: repair, apologise, commit to change, then let it go.',Loneliness:'Reach out in a small way: a message, a reply, a short outing. Do not wait to feel social first.',Overwhelm:'Shrink it: one thing, 5 minutes, then reassess. Use “Just 5 minutes”.',Numb:'Gentle sensation (cold water, strong tea), tiny movement, then one small action.',Jealousy:'Notice the longing underneath. Do the opposite of checking or avoiding; share an honest need if it fits.',Joy:'Nothing to change — savour it. What made it possible?','Other':'Name it, rate it, and ask: does it fit the facts?'};
+const EMO_LIST=['Sadness','Fear','Anger','Shame','Guilt','Loneliness','Overwhelm','Numb','Jealousy','Joy','Other'];
+const DIARY_EMO=['Sadness','Anxiety / fear','Anger','Shame','Joy'];
+const KIND={pleasant:'🌿 joy',mastery:'💪 mastery',meaningful:'💛 meaningful'};
+const PRAISE=['Nice one. That counts.','Done. Your brain just got a little win.','You did a thing. Seriously, that’s real.','Look at you go.','Progress, not perfection — and that was progress.','Small step, real step.'];
+const CTX=['@anywhere','@computer','@phone','@home','@errands','@work'];
+const GAPS=['Small steps count. So does resting.','You don’t have to do it all — just the next thing.','Be as kind to yourself as you’d be to a friend.','Started is good. Done is good too.','Rest is part of the plan.','Progress, not perfection.'];
+
+/* ---------- state ---------- */
+const defaults=()=>({tasks:[],projects:[],checkins:{},basics:{},reviews:{},skillLog:{},diary:{},emotionLog:[],focusLog:[],safety:'',focus:null,lastReview:null,lastExport:null,onboarded:false,
+ settings:{theme:'cozy',large:false,reduceMotion:false,sound:true,focusMins:15,
+  basics:['Drink water','Eat something','Fresh air or a stretch','Take meds / vitamins (as prescribed)','Wash up / get dressed','Message a human'],
+  urges:['Urge to isolate / avoid','Urge to act impulsively','Urge to hurt myself (any way)'],
+  joy:['Warm shower or bath','Favourite song, really listening','Tea or cocoa, slowly','Short walk outside','Text a friend something kind','20 min of a game I like','Cosy blanket + comfort show','Draw / doodle / make something'],
+  comfort:['Warm drink','Soft blanket','Favourite playlist','Hand lotion / nice smell','Cuddle a pet or plush','Look at photos of good moments']}});
+function load(){try{const r=localStorage.getItem(KEY);if(r){const o=JSON.parse(r),d=defaults();const s=Object.assign(d,o);s.settings=Object.assign(d.settings,o.settings||{});return s}}catch(e){}return defaults()}
+let S=load(),saveFailed=false;
+const ui={view:'today',process:false,wiz:{},ctx:'all',en:'all',edit:null,kit:null,emo:null,gr:new Set(),openSkills:new Set(),skillMod:'all',skillQ:'',breath:null};
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));saveFailed=false}catch(e){saveFailed=true}}
+const commit=()=>{save();render()};
+const task=id=>S.tasks.find(t=>t.id===id),proj=id=>S.projects.find(p=>p.id===id);
+const energyLevel=()=>(S.checkins[todayStr()]||{}).energy||'med';
+const inboxN=()=>S.tasks.filter(t=>t.status==='inbox').length;
+const isPlanned=t=>t.status==='next'&&t.today&&t.today<=todayStr();
+const ready=t=>!t.start||t.start<=todayStr();
+const revDue=p=>!p.lastReviewed||diffDays(todayStr(),p.lastReviewed)>=(p.reviewEvery||7);
+const revChip=p=>revDue(p)?'<span class="chip due">review due</span> ':'';
+const doneOn=d=>S.tasks.filter(t=>t.status==='done'&&t.doneAt&&ymd(new Date(t.doneAt))===d);
+const dia=d=>S.diary[d]||(S.diary[d]={emo:{},urge:{},sleep:'',note:''});
+function addTask(title,extra={}){title=String(title).trim();if(!title)return null;const t=Object.assign({id:uid(),title,notes:'',status:'inbox',projectId:'',context:'',energy:'med',mins:null,start:'',due:'',repeat:'',kind:'',cue:'',today:null,waitingOn:'',waitSince:null,steps:[],created:Date.now(),doneAt:null,actual:null},extra);S.tasks.push(t);return t}
+function setStatus(t,s){t.status=s;if(s==='waiting'&&!t.waitSince)t.waitSince=Date.now();if(s==='done'){t.doneAt=Date.now()}else t.doneAt=null;if(s!=='next')t.today=null}
+const snap=()=>JSON.stringify({t:S.tasks,p:S.projects});
+function toast(msg,undo){const el=document.createElement('div');el.className='toast';el.innerHTML=`<span>${esc(msg)}</span>`;if(undo){const b=document.createElement('button');b.className='btn sm';b.textContent='Undo';b.onclick=()=>{undo();el.remove()};el.append(b)}$('#toasts').append(el);setTimeout(()=>el.remove(),undo?7000:3800)}
+function burst(el){if(S.settings.reduceMotion||matchMedia('(prefers-reduced-motion:reduce)').matches||!el)return;const r=el.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;for(let i=0;i<12;i++){const s=document.createElement('span');s.className='spark';s.textContent=pick(['✦','✧','·','❀','☕']);s.style.left=x+'px';s.style.top=y+'px';s.style.setProperty('--dx',(Math.random()*160-80)+'px');s.style.setProperty('--dy',(-30-Math.random()*110)+'px');s.style.setProperty('--rot',(Math.random()*240-120)+'deg');s.style.color=pick(['var(--accent)','var(--warm)','var(--sage)']);document.body.append(s);setTimeout(()=>s.remove(),950)}}
+function beep(){if(!S.settings.sound)return;try{const c=new(window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.value=528;o.connect(g);g.connect(c.destination);g.gain.setValueAtTime(.0001,c.currentTime);g.gain.exponentialRampToValueAtTime(.2,c.currentTime+.05);g.gain.exponentialRampToValueAtTime(.0001,c.currentTime+1.3);o.start();o.stop(c.currentTime+1.4)}catch(e){}}
+const pills=(items,cur,a,extra='',cls='')=>items.map(([v,l])=>`<button type="button" class="pill ${cls} ${String(cur)===String(v)?'on':''}" data-a="${a}" data-v="${esc(v)}" ${extra} aria-pressed="${String(cur)===String(v)}">${l}</button>`).join('');
+
+/* ---------- completing tasks ---------- */
+function completeTask(t,srcEl){
+  const before=snap();const wasToday=t.today;
+  setStatus(t,'done');
+  if(S.focus&&S.focus.taskId===t.id)S.focus=null;
+  if(t.repeat){const td=todayStr(),base=t.due&&t.due>td?t.due:td;addTask(t.title,{...t,id:uid(),status:'next',doneAt:null,due:addDays(base,t.repeat==='daily'?1:7),today:null,steps:(t.steps||[]).map(s=>({...s,done:false})),created:Date.now(),actual:null})}
+  burst(srcEl);commit();
+  toast(pick(PRAISE),()=>{const o=JSON.parse(before);S.tasks=o.t;S.projects=o.p;commit()});
+}
+
+/* ---------- views ---------- */
+const NAV=[['today','☀','Today'],['week','📅','Week'],['inbox','✉','Inbox'],['next','▶','Next'],['projects','◈','Projects'],['later','⏳','Later'],['skills','🧰','Skills'],['diary','📖','Diary'],['reflect','🌙','Reflect']];
+const VIEWS={today:viewToday,week:viewWeek,inbox:viewInbox,next:viewNext,projects:viewProjects,later:viewLater,skills:viewSkills,diary:viewDiary,reflect:viewReflect};
+const card=(t,b,c='',r='')=>`<section class="card ${c}">${t?`<header><h2>${t}</h2>${r}</header>`:''}${b}</section>`;
+function dueChip(d){const n=diffDays(d,todayStr());if(n<0)return`<span class="chip due">needs a new date · was ${fmtDate(d)}</span>`;if(n===0)return'<span class="chip due">due today</span>';if(n===1)return'<span class="chip due">due tomorrow</span>';return`<span class="chip due">due ${fmtDate(d)}</span>`}
+function chips(t){const a=[];if(t.status!=='done')a.push(`<span class="chip e-${t.energy||'med'}">${{low:'low energy',med:'medium energy',high:'high energy'}[t.energy||'med']}</span>`);
+ if(t.kind)a.push(`<span class="chip k">${KIND[t.kind]}</span>`);if(t.mins)a.push(`<span class="chip">⏱ ${fmtMins(t.mins)}</span>`);if(t.context)a.push(`<span class="chip">${esc(t.context)}</span>`);
+ const p=t.projectId&&proj(t.projectId);if(p)a.push(`<span class="chip">◈ ${esc(p.title)}</span>`);if(t.due&&t.status!=='done')a.push(dueChip(t.due));if(t.start&&t.start>todayStr())a.push(`<span class="chip">⏳ starts ${fmtDate(t.start)}</span>`);if(t.repeat)a.push(`<span class="chip">↻ ${t.repeat}</span>`);
+ const st=t.steps||[];if(st.length)a.push(`<span class="chip">${st.filter(s=>s.done).length}/${st.length} steps</span>`);
+ if(t.status==='waiting')a.push(`<span class="chip">waiting on ${esc(t.waitingOn||'someone')}${t.waitSince?` · ${Math.max(0,Math.round((Date.now()-t.waitSince)/864e5))}d`:''}</span>`);
+ if(t.status==='next'&&t.today&&t.today<todayStr())a.push('<span class="chip">carried over</span>');
+ if(t.status==='done'&&t.actual)a.push(`<span class="chip">took ~${t.actual} min${t.mins?` (guessed ${t.mins})`:''}</span>`);return a.join('')}
+function taskRow(t){const pl=isPlanned(t),done=t.status==='done';let acts='';
+ if(t.status==='next')acts=`<button class="ib ${pl?'on':''}" data-a="today" data-id="${t.id}" title="${pl?'Take off today':'Add to today'}" aria-label="${pl?'Take off today':'Add to today'}" aria-pressed="${pl}">☀</button><button class="ib" data-a="focus" data-id="${t.id}" title="Start focus timer" aria-label="Start focus timer">▶</button>`;
+ return`<li class="task ${done?'is-done':''}"><button class="check" data-a="toggle" data-id="${t.id}" aria-label="${done?'Mark not done':'Mark done'}: ${esc(t.title)}"></button><button class="tbody" data-a="edit" data-id="${t.id}"><span class="ttitle">${esc(t.title)}</span>${t.cue?`<span class="cue">↳ ${esc(t.cue)}</span>`:''}<span class="meta">${chips(t)}</span></button><span class="tact">${acts}</span></li>`}
+const list=(a,e)=>a.length?`<ul class="tasks">${a.map(taskRow).join('')}</ul>`:`<p class="empty">${e}</p>`;
+const byDue=(a,b)=>(a.due||'9')<(b.due||'9')?-1:(a.due||'9')>(b.due||'9')?1:(a.mins||15)-(b.mins||15);
+
+function viewToday(){
+ const td=todayStr(),lvl=energyLevel(),cap={low:2,med:3,high:5}[lvl],ci=S.checkins[td]||{};
+ const plan=S.tasks.filter(isPlanned).sort((a,b)=>(a.today<b.today?-1:1)||a.created-b.created),done=doneOn(td);
+ const mins=plan.reduce((s,t)=>s+(t.mins||0),0),un=plan.filter(t=>!t.mins).length;
+ let out='';
+ if(!S.onboarded)out+=card('Welcome to your cosy corner ☕',`<p>This is a gentle place to get things out of your head and do <b>one small thing at a time</b>. There are no streaks to lose and nothing turns red.</p><ol><li><b>Capture</b> anything in the box above (press <kbd>/</kbd>).</li><li><b>Sort</b> the Inbox with the guided wizard.</li><li><b>Plan</b> just a few things for today and press ▶ to start a timer.</li><li>Use <b>Skills</b>, <b>Diary</b> and the <b>💛 Rough moment</b> kit whenever you need them.</li></ol><div class="row"><button class="btn primary" data-a="onboard">Got it</button><button class="btn" data-a="examples">Add a few example tasks</button></div>`,'soft');
+ const mood=[[1,'😞','Rough'],[2,'😕','Meh'],[3,'😐','Okay'],[4,'🙂','Good'],[5,'😄','Great']];
+ out+=card('How are you right now?',`<div class="mood" role="group" aria-label="Mood">${mood.map(([n,e,l])=>`<button data-a="mood" data-v="${n}" class="${ci.mood===n?'on':''}" aria-pressed="${ci.mood===n}"><span aria-hidden="true">${e}</span><span>${l}</span></button>`).join('')}</div>
+  <p class="small muted" style="margin-top:10px">Energy</p><div class="pills">${pills([['low','🪫 Low'],['med','🔋 Okay'],['high','⚡ Good']],ci.energy||'',`energy`)}</div>
+  ${ci.mood||ci.energy?`<p style="margin-top:8px">${(ci.mood&&ci.mood<=2)||ci.energy==='low'?'<b>Low-power days are allowed.</b> Your whole job today: one tiny thing, a few care basics, something soft. That counts as a full day.':`Nice — pick up to <b>${cap}</b> things for today.`}</p>`:''}
+  <textarea data-note="checkin" rows="1" placeholder="Optional: one line about today" aria-label="One line about today" style="width:100%;margin-top:8px;padding:9px 11px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface)">${esc(ci.note||'')}</textarea>`,ci.mood&&ci.mood<=2?'warm':'');
+ if(new Date().getHours()>=17){const cand=S.tasks.filter(t=>t.status==='next'&&ready(t)&&!isPlanned(t)).sort(byDue).slice(0,4);out+=card('🌙 Evening wrap-up',`<p class="small muted">A tiny shutdown ritual helps tomorrow start easier. 2 minutes:</p><div class="row"><button class="btn" data-a="dump">1 · Dump what's still in my head</button></div><p class="small" style="margin-top:8px"><b>2 · Pick up to 3 for tomorrow</b></p>${cand.length?`<ul class="tasks">${cand.map(t=>`<li class="task"><span class="tbody"><span class="ttitle">${esc(t.title)}</span></span><span class="tact"><button class="btn sm ${t.today===addDays(td,1)?'primary':''}" data-a="tomorrow" data-id="${t.id}">${t.today===addDays(td,1)?'✓ Tomorrow':'☾ Tomorrow'}</button></span></li>`).join('')}</ul>`:'<p class="empty">No next actions waiting.</p>'}<p class="small" style="margin-top:8px"><b>3 · </b>Name one thing that went okay today: <em>${done.length?`you finished ${done.length} thing${done.length>1?'s':''}!`:'even getting through the day counts.'}</em></p>`,'sage')}
+ const kinds=['pleasant','mastery','meaningful'].map(k=>[k,plan.concat(done).some(t=>t.kind===k)]);
+ out+=card(`Today’s plan <span class="chip">${plan.length} of ${cap}</span>`,`${list(plan,'Nothing planned yet. Pick 1–3 small things below, or leave it empty and just rest.')}
+  ${plan.length>cap?`<p class="small muted">That’s more than a typical ${lvl==='low'?'low-energy':lvl==='med'?'medium-energy':'good'} day. Consider moving one to tomorrow — no pressure.</p>`:''}
+  ${plan.length?`<p class="small muted">≈ ${mins?fmtMins(mins):'no'} time planned${un?` · ${un} without an estimate`:''}. Tasks usually take longer than we guess — leave breathing room.</p>`:''}
+  <p class="small" style="margin-top:8px">Balanced day: ${kinds.map(([k,ok])=>`<span class="chip ${ok?'k':''}">${ok?'✓ ':''}${KIND[k]}</span>`).join(' ')}</p>`,'',`<button class="btn sm" data-a="pickfor">🎲 Pick a tiny one for me</button>`);
+ if(!kinds[0][1]){const ideas=[...S.settings.joy].sort(()=>Math.random()-.5).slice(0,3);out+=card('🌿 Something just for you',`<p class="small muted">When mood is low, tiny pleasant things matter as much as chores. Pick one to add to today:</p><div class="pills">${ideas.map(i=>`<button class="pill" data-a="addjoy" data-v="${esc(i)}">+ ${esc(i)}</button>`).join('')}</div>`,'warm')}
+ const bd=S.settings.basics,bt=S.basics[td]||{};out+=card('Care basics',`<div class="pills">${bd.map((b,i)=>`<button class="pill good ${bt[b]?'on':''}" data-a="basic" data-v="${i}" aria-pressed="${!!bt[b]}">${bt[b]?'✓ ':''}${esc(b)}</button>`).join('')}</div><p class="small muted">${bd.filter(b=>bt[b]).length}/${bd.length} — any number is fine. These are your daily PLEASE check.</p>`);
+ const allowed={low:['low'],med:['low','med'],high:['low','med','high']}[lvl],sug=S.tasks.filter(t=>t.status==='next'&&ready(t)&&!isPlanned(t)&&allowed.includes(t.energy||'med')).sort(byDue).slice(0,5);
+ out+=card(`Good fits for a ${{low:'low-energy',med:'medium-energy',high:'good'}[lvl]} day`,list(sug,'Nothing matches yet — capture a few things above.'));
+ if(done.length)out+=`<details class="card"><summary><b>✓ ${done.length} done today</b> — look at that.</summary>${list(done,'')}</details>`;
+ return out}
+
+function viewInbox(){const items=S.tasks.filter(t=>t.status==='inbox').sort((a,b)=>a.created-b.created);
+ if(ui.process&&items.length)return wizard(items[0],items.length);ui.process=false;
+ return card(`Inbox <span class="chip">${items.length}</span>`,items.length?`<p class="muted small">Everything you captured. Don’t sort here — use the wizard, one item at a time.</p><button class="btn primary" data-a="process">Start sorting (guided)</button><div style="margin-top:12px">${list(items,'')}</div>`:'<p class="empty">Inbox zero. Your head is clear. 🌿</p>')}
+function wizard(t,n){if(ui.wiz.id!==t.id)ui.wiz={id:t.id,title:t.title,energy:t.energy||'med',mins:t.mins,context:t.context||'',projectId:t.projectId||'',today:false,wait:''};const W=ui.wiz;
+ const c=(k,items)=>pills(items,W[k]??'','wz-set',`data-k="${k}"`);
+ return card(`Sorting · ${n} left`,`<label>What is it?<input id="wzTitle" value="${esc(W.title)}"></label>
+ <p class="small muted" style="margin-top:10px">What is the very next <b>physical</b> action? Under 2 minutes? Then just do it.</p>
+ <p class="small">Energy</p><div class="pills">${c('energy',[['low','Low'],['med','Medium'],['high','High']])}</div>
+ <p class="small">Time</p><div class="pills">${c('mins',[[2,'2 min'],[5,'5'],[10,'10'],[15,'15'],[30,'30'],[60,'1 h']])}</div>
+ <p class="small">Where</p><div class="pills">${c('context',CTX.map(x=>[x,x]))}</div>
+ <label>Project<select id="wzProj" data-wz="projectId"><option value="">— none —</option>${S.projects.filter(p=>p.status==='active').map(p=>`<option value="${p.id}" ${W.projectId===p.id?'selected':''}>${esc(p.title)}</option>`).join('')}</select></label>
+ <label>If waiting — on whom?<input id="wzWait" value="${esc(W.wait)}"></label>
+ <div class="pills"><button type="button" class="pill ${W.today?'on':''}" data-a="wz-today" aria-pressed="${W.today}">☀ Also put on today</button></div>
+ <div class="row" style="margin-top:10px"><button class="btn sage" data-a="wz-go" data-to="done">✓ Did it (under 2 min)</button><button class="btn primary" data-a="wz-go" data-to="next">→ Next action</button><button class="btn" data-a="wz-go" data-to="project">◈ It’s a project</button><button class="btn" data-a="wz-go" data-to="waiting">⏳ Waiting</button><button class="btn" data-a="wz-go" data-to="someday">☁ Someday</button><button class="btn" data-a="wz-go" data-to="trash">🗑 Not needed</button></div>
+ <div class="row" style="margin-top:8px"><button class="btn ghost" data-a="wz-go" data-to="skip">Skip for now</button><button class="btn ghost" data-a="wz-exit">Stop sorting</button></div>`)}
+
+function viewNext(){let items=S.tasks.filter(t=>t.status==='next'&&ready(t));const used=[...new Set(items.map(t=>t.context).filter(Boolean))];
+ if(ui.ctx!=='all')items=items.filter(t=>t.context===ui.ctx);if(ui.en!=='all')items=items.filter(t=>(t.energy||'med')===ui.en);items.sort(byDue);
+ return card(`Next actions <span class="chip">${items.length}</span>`,`<form data-form="addnext" class="capture" style="margin:0 0 10px"><input name="t" placeholder="Add a next action…" autocomplete="off" aria-label="Add next action" style="box-shadow:none"><button class="btn">Add</button></form>
+ <div class="pills">${pills([['all','All places'],...used.map(c=>[c,c])],ui.ctx,'fctx')}</div><div class="pills">${pills([['all','Any energy'],['low','Low'],['med','Medium'],['high','High']],ui.en,'fen')}</div>${list(items,'Nothing here. Capture something!')}`)}
+
+function viewProjects(){const act=S.projects.filter(p=>p.status==='active');
+ return card('New project',`<form data-form="addproj" class="capture" style="margin:0"><input name="t" placeholder="A goal that takes more than one step…" autocomplete="off" aria-label="New project" style="box-shadow:none"><button class="btn">Add</button></form>`)+
+ (act.length?act.map(p=>{const ts=S.tasks.filter(t=>t.projectId===p.id),op=ts.filter(t=>t.status!=='done'&&t.status!=='someday'),dn=ts.filter(t=>t.status==='done').length,nx=ts.filter(t=>t.status==='next').length;
+  return card(`◈ ${esc(p.title)}`,`${p.outcome?`<p class="muted small">Done looks like: ${esc(p.outcome)}</p>`:''}<div class="bar"><i style="width:${ts.length?Math.round(dn/ts.length*100):0}%"></i></div><p class="small muted">${dn} done · ${op.length} open${nx?'':' · <b>needs a next action</b>'}</p>${list(op,'')}<form data-form="addtask" data-project="${p.id}" class="capture" style="margin:8px 0 0"><input name="t" placeholder="+ next action for this project" autocomplete="off" style="box-shadow:none" aria-label="Add action"><button class="btn sm">Add</button></form>`,'',`${revChip(p)}<button class="btn sm" data-a="rev-proj" data-id="${p.id}">✓ Reviewed</button> <button class="btn sm" data-a="editproj" data-id="${p.id}">Edit</button>`)}).join(''):'<p class="empty">No projects yet.</p>')}
+
+function viewLater(){const w=S.tasks.filter(t=>t.status==='waiting'),s=S.tasks.filter(t=>t.status==='someday');
+ return card(`⏳ Waiting for <span class="chip">${w.length}</span>`,list(w,'Nobody is holding you up.'))+card(`☁ Someday / maybe <span class="chip">${s.length}</span>`,`<p class="small muted">No guilt. Ideas can rest here.</p>${list(s,'Empty.')}`)}
+
+function viewSkills(){const used=S.skillLog[todayStr()]||{};let items=SKILLS.filter(s=>(ui.skillMod==='all'||s.m===ui.skillMod)&&(!ui.skillQ||(s.n+' '+s.t+' '+s.w+' '+s.s.join(' ')).toLowerCase().includes(ui.skillQ.toLowerCase())));
+ const lab=n=>({1:'Didn’t help',3:'Helped a bit',5:'Helped a lot'}[n]);
+ return card('Your toolkit 🧰',`<p>Skills from DBT (mindfulness, distress tolerance, emotion regulation, interpersonal) plus ADHD and low-mood helpers. Tap a skill, try it, and log how it went — it feeds your Diary.</p><div class="row"><button class="btn sage" data-a="kit" data-v="menu">💛 Rough moment kit</button><button class="btn" data-a="emo">🔎 Emotion check (guided)</button></div>`,'soft')+
+ `<div class="card"><input id="skillQ" type="search" placeholder="Search skills…" value="${esc(ui.skillQ)}" aria-label="Search skills" style="width:100%;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface)"><div class="pills">${pills([['all','All'],...MODS.map(m=>[m[0],`${m[2]} ${m[1]}`])],ui.skillMod,'smod')}</div></div>`+
+ (items.length?items.map(s=>`<details class="skill" data-sid="${s.id}" ${ui.openSkills.has(s.id)?'open':''}><summary><b>${esc(s.n)}</b><span>${esc(s.t)}</span>${used[s.id]?`<span class="chip k">used today</span>`:''}</summary><div class="sb"><p><b>When:</b> ${esc(s.w)}</p><ol>${s.s.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>${s.note?`<p class="note">${esc(s.note)}</p>`:''}${s.link?`<p><a href="${s.link[0]}" target="_blank" rel="noopener">${esc(s.link[1])} ↗</a></p>`:''}
+ <div class="row">${s.tool==='emo'?'<button class="btn sm" data-a="emo">Do it guided</button>':''}${s.tool==='joy'?'<button class="btn sm" data-a="addjoy" data-v="">+ Add a joy task to today</button>':''}<span class="small muted">I tried it:</span>${pills([[1,'Didn’t help'],[3,'Helped a bit'],[5,'Helped a lot']],used[s.id]||'','skill-use',`data-id="${s.id}"`)}</div></div></details>`).join(''):'<p class="empty">No skills match.</p>')}
+
+function urgeFlag(d){const x=S.diary[d];if(!x)return false;return Object.entries(x.urge||{}).some(([k,v])=>/hurt|harm|suicid/i.test(k)&&v>=3)}
+function viewDiary(){const td=todayStr(),d=dia(td),sl=S.skillLog[td]||{},wk=Array.from({length:7},(_,i)=>addDays(td,i-6));
+ const rate=(g,k,cur)=>`<div class="row" style="margin:3px 0"><span style="min-width:190px">${esc(k)}</span><span class="pills" style="margin:0">${pills([0,1,2,3,4,5].map(n=>[n,n]),cur??'','dia-set',`data-g="${g}" data-k="${esc(k)}"`)}</span></div>`;
+ const el=S.emotionLog.filter(e=>ymd(new Date(e.ts))===td);
+ const cell=(v)=>`<td class="${v?'v'+Math.min(5,v):''}">${v??''}</td>`;
+ const tbl=`<div style="overflow-x:auto"><table class="wk"><thead><tr><th></th>${wk.map(x=>`<th>${new Date(x+'T12:00').toLocaleDateString(undefined,{weekday:'short'})}</th>`).join('')}</tr></thead><tbody>
+ <tr><td>Mood (1-5)</td>${wk.map(x=>cell((S.checkins[x]||{}).mood)).join('')}</tr>
+ ${DIARY_EMO.map(e=>`<tr><td>${e}</td>${wk.map(x=>cell(((S.diary[x]||{}).emo||{})[e])).join('')}</tr>`).join('')}
+ ${S.settings.urges.map(u=>`<tr><td>${esc(u)}</td>${wk.map(x=>cell(((S.diary[x]||{}).urge||{})[u])).join('')}</tr>`).join('')}
+ <tr><td>Skills used</td>${wk.map(x=>cell(Object.keys(S.skillLog[x]||{}).length||'')).join('')}</tr>
+ <tr><td>Sleep (h)</td>${wk.map(x=>`<td>${esc((S.diary[x]||{}).sleep||'')}</td>`).join('')}</tr></tbody></table></div>`;
+ return (urgeFlag(td)?card('You rated a strong urge to hurt yourself',`<p>Thank you for being honest here. That urge is serious and you deserve support <b>right now</b>. Please use your crisis plan, contact your therapist, or reach someone below.</p><button class="btn primary" data-a="support">Open support & my plan</button> <button class="btn" data-a="kit" data-v="menu">Skills for this moment</button>`,'warm'):'')+
+ card('Today’s diary card 📖',`<p class="small muted">The DBT diary card: rate 0 (not at all) to 5 (very strong). Honest numbers, no judgement — this is data for you and your therapist.</p>
+ <h3>Emotions</h3>${DIARY_EMO.map(e=>rate('emo',e,d.emo[e])).join('')}<h3 style="margin-top:12px">Urges</h3>${S.settings.urges.map(u=>rate('urge',u,d.urge[u])).join('')}
+ <h3 style="margin-top:12px">Sleep last night</h3><div class="pills">${pills([['<5','< 5 h'],['5-6','5–6'],['7-8','7–8'],['9+','9+']],d.sleep,'dia-sleep')}</div>
+ <h3 style="margin-top:12px">Skills I used today <span class="chip">${Object.keys(sl).length}</span></h3><p class="small">${Object.keys(sl).length?Object.entries(sl).map(([id,r])=>{const s=SKILLS.find(x=>x.id===id);return s?`<span class="chip k">${esc(s.n)} · ${{1:'didn’t help',3:'helped a bit',5:'helped a lot'}[r]}</span>`:''}).join(' '):'None logged yet — open Skills and tap how it went.'}</p>
+ ${el.length?`<p class="small"><b>Emotion checks today:</b> ${el.map(e=>`${esc(e.emotion)} ${e.i0}${e.i1!=null?'→'+e.i1:''}`).join(', ')}</p>`:''}
+ <textarea data-note="diary" rows="2" placeholder="Notes for therapy (optional)" aria-label="Diary notes" style="width:100%;margin-top:8px;padding:9px 11px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface)">${esc(d.note||'')}</textarea>`)+
+ card('This week',`${tbl}<div class="row" style="margin-top:10px"><button class="btn" data-a="copyweek">📋 Copy week summary for my therapist</button></div>`)}
+
+function weekKey(){const d=new Date(),day=(d.getDay()+6)%7;d.setDate(d.getDate()-day);return ymd(d)}
+function viewWeek(){const td=todayStr(),open=S.tasks.filter(t=>t.status==='next'),days=Array.from({length:7},(_,i)=>addDays(td,i));
+ const over=open.filter(t=>ready(t)&&t.due&&t.due<td).sort(byDue),later=open.filter(t=>!ready(t)).sort((a,b)=>a.start<b.start?-1:1);
+ let out=card('This week 📅','<p class="small muted">A calm look ahead. Overdue things just get a new date, not a guilt trip.</p>');
+ if(over.length)out+=card('Overdue — pick a new day',list(over,''),'warm');
+ days.forEach((d,i)=>{const due=open.filter(t=>ready(t)&&t.due===d).sort(byDue),pl=i===0?open.filter(t=>isPlanned(t)&&!t.due):[],items=[...pl,...due];
+  out+=card(i===0?'Today':fmtDate(d),list(items,'Nothing due. Lovely.'),i===0?'soft':'',`<span class="chip">${items.length}</span>`)});
+ if(later.length)out+=card('⏳ Starts later (hidden until then)',list(later,''),'sage');
+ return out}
+function viewReflect(){const wk=weekKey(),R=S.reviews[wk]||(S.reviews[wk]={steps:[]}),td=todayStr();
+ const stuck=S.projects.filter(p=>p.status==='active'&&!S.tasks.some(t=>t.projectId===p.id&&t.status==='next')),old=S.tasks.filter(t=>t.status==='waiting'&&t.waitSince&&Date.now()-t.waitSince>7*864e5);
+ const steps=[['Empty your head — dump anything still floating around',`<button class="link" data-a="dump">Brain dump</button>`],[`Process the inbox to zero (${inboxN()} waiting)`,`<button class="link" data-a="nav" data-v="inbox">Go to inbox</button>`],['Scan Next actions — delete or move what no longer matters',`<button class="link" data-a="nav" data-v="next">Open</button>`],[`Every project has a next action${stuck.length?` — need one: ${stuck.map(p=>esc(p.title)).join(', ')}`:' ✓'}`,''],[`Waiting for — anyone to nudge?${old.length?` (${old.length} older than a week)`:''}`,`<button class="link" data-a="nav" data-v="later">Open</button>`],['Peek at Someday — anything ready now?',''],['Look at the week ahead: due dates, appointments, energy',''],['Skim your Diary week — anything to bring to therapy?',`<button class="link" data-a="nav" data-v="diary">Diary</button>`],['Download a backup (your data lives only in this browser)',`<button class="link" data-a="export">Export</button>`]];
+ const last=S.lastReview?diffDays(td,S.lastReview):null;
+ let out=card('Weekly review ☕',`<p class="small muted">${last==null?'Never done — no pressure. Make tea, take 15 minutes.':`Last review: ${last===0?'today':last+' day'+(last>1?'s':'')+' ago'}. No guilt either way.`}</p>${steps.map(([t,a],i)=>`<label class="rev"><input type="checkbox" data-rev="${i}" ${R.steps[i]?'checked':''}><span style="flex:1;font-weight:500;color:var(--text)">${t}</span>${a}</label>`).join('')}<div class="row" style="margin-top:10px"><button class="btn primary" data-a="finishrev">Finish review</button></div>`);
+ const days=Array.from({length:28},(_,i)=>addDays(td,i-27)),cnt=d=>doneOn(d).length+(S.checkins[d]?1:0)+(S.diary[d]&&Object.keys(S.diary[d].emo).length?1:0);
+ const showed=days.filter(d=>cnt(d)>0).length,wkDone=Array.from({length:7},(_,i)=>doneOn(addDays(td,-i)).length).reduce((a,b)=>a+b,0),total=S.tasks.filter(t=>t.status==='done').length;
+ out+=card('Wins ★',`<p><b>${doneOn(td).length}</b> today · <b>${wkDone}</b> this week · <b>${total}</b> all time</p><p class="small muted">Days you showed up in the last 4 weeks: <b>${showed}</b>. Missed days don’t reset anything.</p><div class="heat" role="img" aria-label="Last 28 days activity">${days.map(d=>{const c=cnt(d);return`<i class="${c>=4?'l3':c>=2?'l2':c>=1?'l1':''}" title="${fmtDate(d)}: ${c}"></i>`}).join('')}</div>`);
+ const m14=Array.from({length:14},(_,i)=>addDays(td,i-13));
+ out+=card('Mood, last 14 days',`<div class="trend" role="img" aria-label="Mood trend">${m14.map(d=>{const m=(S.checkins[d]||{}).mood;return`<i class="${m?'':'none'}" style="height:${m?m*20:6}%" title="${fmtDate(d)}: ${m||'—'}"></i>`}).join('')}</div>${joyInsight()}`);
+ const fl=S.focusLog.filter(x=>x.ts>Date.now()-7*864e5),lock=fl.filter(x=>x.rating===5).length;out+=card('Focus this week',fl.length?`<p><b>${fl.length}</b> sessions · <b>${fl.reduce((a,x)=>a+x.mins,0)}</b> min · <b>${lock}</b> locked in</p><p class="small muted">Just what you noticed, not a score. Scattered sessions count too.</p>`:'<p class="small muted">Rate a focus session when it ends and it shows up here.</p>');
+ const recent=S.tasks.filter(t=>t.status==='done'&&t.doneAt).sort((a,b)=>b.doneAt-a.doneAt).slice(0,12);
+ return out+card('Recently done',list(recent,'Nothing yet — you’ll see wins here.'))}
+function joyInsight(){const withJ=[],without=[];Object.keys(S.checkins).forEach(d=>{const m=S.checkins[d].mood;if(!m)return;(doneOn(d).some(t=>t.kind==='pleasant')?withJ:without).push(m)});const av=a=>(a.reduce((x,y)=>x+y,0)/a.length).toFixed(1);
+ return withJ.length>=2&&without.length>=2?`<p class="small">On days you did something joyful 🌿 your mood averaged <b>${av(withJ)}</b> vs <b>${av(without)}</b> on other days. (Just a pattern, not proof.)</p>`:'<p class="small muted">Log mood and a 🌿 joy task for a few days — you’ll see whether small pleasant things lift your mood.</p>'}
+
+/* ---------- focus ---------- */
+const COMP=['I’m here with you. Just this one thing.','Wandering is normal — gently come back.','You don’t have to finish, just keep going a little.','Sip of water? Shoulders down.','You’re doing it. Really.'];
+function startFocus(id,mins){const t=task(id);if(!t)return;mins=mins||(energyLevel()==='low'?5:S.settings.focusMins);S.focus={taskId:id,title:t.title,cue:t.cue||'',endsAt:Date.now()+mins*6e4,total:mins*6e4,startedAt:Date.now(),finished:false};save();renderFocus();toast(`${mins} minutes. You can stop whenever you need.`)}
+function renderFocus(){const f=S.focus,el=$('#focusbar');if(!f){el.innerHTML='';document.title='Cozy Focus';return}
+ el.innerHTML=f.finished?`<div class="fb"><div class="fl"><b>Time’s up 🎉</b><div class="fs">You showed up for it. ${f.rated?'What next?':'How focused were you?'}</div></div>${f.rated?'':'<button data-a="f-rate" data-v="1">😵 Scattered</button><button data-a="f-rate" data-v="3">😐 Okay</button><button data-a="f-rate" data-v="5">🎯 Locked in</button>'}<button class="go" data-a="f-done">Done ✓</button><button data-a="f-more">+10 min</button><button data-a="f-break">Break</button><button data-a="f-stop">Close</button></div>`:
+ `<div class="fb"><div class="fl"><div class="fs">${esc(f.title)}${f.cue?` · ↳ ${esc(f.cue)}`:''}</div><div class="ft" id="ft">--:--</div><div class="pr"><i id="fp"></i></div><div class="fs" id="fc"></div></div><button data-a="f-add">+5</button>${f.taskId?'<button class="go" data-a="f-done">Done ✓</button>':''}<button data-a="f-stop">Stop</button></div>`;tick()}
+function tick(){const f=S.focus;if(!f)return;const rem=f.endsAt-Date.now();if(rem<=0&&!f.finished){f.finished=true;save();beep();renderFocus();return}if(f.finished)return;const s=Math.ceil(rem/1e3),m=Math.floor(s/60),ft=$('#ft');if(ft){const t=`${pad(m)}:${pad(s%60)}`;ft.textContent=t;$('#fp').style.width=Math.max(0,100-rem/f.total*100)+'%';$('#fc').textContent=f.taskId?COMP[Math.floor((Date.now()-f.startedAt)/18e4)%COMP.length]:'Rest. You earned it.';document.title=`${t} · ${f.title}`}}
+setInterval(tick,1000);
+
+/* ---------- dialogs ---------- */
+const dlg=$('#dlg');
+const setDialog=h=>{$('#dlgBody').innerHTML=h;if(!dlg.open)dlg.showModal()};
+const closeDialog=()=>{if(dlg.open)dlg.close()};
+dlg.addEventListener('click',e=>{if(e.target===dlg)closeDialog()});
+dlg.addEventListener('close',()=>{ui.edit=null;ui.kit=null;ui.emo=null;stopBreath()});
+function stopBreath(){if(ui.breath){clearInterval(ui.breath);ui.breath=null}}
+const opts=(arr,cur)=>arr.map(([v,l])=>`<option value="${esc(v)}" ${String(cur)===String(v)?'selected':''}>${esc(l)}</option>`).join('');
+function taskDialog(){const e=ui.edit;setDialog(`<form id="taskForm" class="dform" data-form="savetask"><h2>Edit</h2>
+ <label>What is it?<input name="title" value="${esc(e.title)}" required></label>
+ <label>Notes / breadcrumb (exact next step)<textarea name="notes" rows="2">${esc(e.notes)}</textarea></label>
+ <label>If–then cue (e.g. “When I finish coffee → open the doc”)<input name="cue" value="${esc(e.cue)}"></label>
+ <div class="grid2"><label>List<select name="status">${opts([['inbox','Inbox'],['next','Next action'],['waiting','Waiting for'],['someday','Someday / maybe'],['done','Done']],e.status)}</select></label>
+ <label>Project<select name="projectId"><option value="">— none —</option>${S.projects.filter(p=>p.status==='active'||p.id===e.projectId).map(p=>`<option value="${p.id}" ${e.projectId===p.id?'selected':''}>${esc(p.title)}</option>`).join('')}</select></label>
+ <label>Type<select name="kind">${opts([['','Chore / ordinary'],['pleasant','🌿 Joy (pleasant)'],['mastery','💪 Mastery (accomplishment)'],['meaningful','💛 Meaningful (values)']],e.kind)}</select></label>
+ <label>Energy needed<select name="energy">${opts([['low','Low'],['med','Medium'],['high','High']],e.energy)}</select></label>
+ <label>Time guess<select name="mins">${opts([['','?'],[2,'2 min'],[5,'5 min'],[10,'10 min'],[15,'15 min'],[30,'30 min'],[45,'45 min'],[60,'1 hour'],[90,'1.5 hours'],[120,'2+ hours']],e.mins||'')}</select></label>
+ <label>Where<select name="context">${opts([['','Anywhere'],...CTX.map(c=>[c,c])],e.context)}</select></label>
+ <label>Do by (optional)<input type="date" name="due" value="${esc(e.due)}"></label><label>Start on (hidden until then)<input type="date" name="start" value="${esc(e.start)}"></label>
+ <label>Repeats<select name="repeat">${opts([['','No'],['daily','Daily'],['weekly','Weekly']],e.repeat)}</select></label>
+ <label>Waiting on<input name="waitingOn" value="${esc(e.waitingOn)}"></label></div>
+ <fieldset><legend class="small muted">Tiny steps</legend>${(e.steps||[]).map((s,i)=>`<div class="row" style="margin:3px 0"><button type="button" class="pill good ${s.done?'on':''}" data-a="step-toggle" data-i="${i}">${s.done?'✓':'○'}</button><span style="flex:1;${s.done?'text-decoration:line-through;color:var(--muted)':''}">${esc(s.t)}</span><button type="button" class="ib" data-a="step-del" data-i="${i}" aria-label="Remove step">✕</button></div>`).join('')}
+ <div class="row"><input id="stepNew" placeholder="Add a tiny step…" style="flex:1;padding:8px 11px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface)"><button type="button" class="btn sm" data-a="step-add">Add</button></div><button type="button" class="link small" data-a="step-starter">+ add starter steps</button></fieldset>
+ <div class="row end"><button type="button" class="btn danger" data-a="del-task">Delete</button><span class="sp"></span><button type="button" class="btn" data-a="close">Cancel</button><button class="btn primary">Save</button></div></form>`)}
+function readTaskForm(){const f=$('#taskForm');if(!f||!ui.edit)return;const fd=new FormData(f),e=ui.edit;['title','notes','cue','status','projectId','kind','energy','context','due','start','repeat','waitingOn'].forEach(k=>e[k]=fd.get(k)||'');e.mins=fd.get('mins')?+fd.get('mins'):null}
+function projDialog(p){setDialog(`<form class="dform" data-form="saveproj" data-id="${p.id}"><h2>Project</h2><label>Name<input name="title" value="${esc(p.title)}" required></label><label>What does “done” look like?<textarea name="outcome" rows="2">${esc(p.outcome||'')}</textarea></label><div class="row end" style="margin-top:12px"><button type="button" class="btn danger" data-a="del-proj" data-id="${p.id}">Delete</button><button type="button" class="btn sage" data-a="done-proj" data-id="${p.id}">Mark complete</button><span class="sp"></span><button type="button" class="btn" data-a="close">Cancel</button><button class="btn primary">Save</button></div></form>`)}
+function dumpDialog(){setDialog(`<form class="dform" data-form="dump"><h2>Brain dump 🧠</h2><p class="muted">Don’t organise. One thought per line. Sorting comes later.</p><textarea name="t" rows="9" style="width:100%;padding:10px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface)" placeholder="reply to Anna&#10;book dentist&#10;laundry…" autofocus></textarea><div class="row end" style="margin-top:12px"><button type="button" class="btn" data-a="close">Cancel</button><button class="btn primary">Add all to inbox</button></div></form>`)}
+function stuckDialog(){setDialog(`<h2>Stuck? Totally normal 🧩</h2><p class="muted">Your brain isn’t broken — starting is just the hardest part. Try one (30 seconds each):</p><ul><li>Stand up, drink some water, roll your shoulders.</li><li>Say out loud: “The next tiny step is ___.”</li><li>Put on a song you like and start for just <b>2 minutes</b>.</li><li>Work next to someone (or a co-working call) — body doubling.</li><li>Shrink the task: what is the <i>smallest</i> version?</li></ul><div class="row"><button class="btn primary" data-a="pickfor">🎲 Pick a tiny task and start 5 min</button><button class="btn" data-a="dump">🧠 Brain dump</button><button class="btn sage" data-a="kit" data-v="menu">💛 Rough moment kit</button></div><div class="row end" style="margin-top:12px"><button class="btn" data-a="close">Close</button></div>`)}
+function supportDialog(){setDialog(`<h2>Support 💛</h2><p>This app is a helper, not treatment. If you’re in crisis or thinking about hurting yourself, please reach out now:</p><ul><li><b>Germany:</b> Telefonseelsorge <a href="tel:08001110111">0800 111 0 111</a> or <a href="tel:08001110222">0800 111 0 222</a> (free, 24/7) · <a href="tel:116123">116 123</a> · emergencies <a href="tel:112">112</a></li><li><b>Elsewhere:</b> <a href="https://findahelpline.com" target="_blank" rel="noopener">findahelpline.com</a> or your local emergency number</li><li>Your therapist or crisis service if you have one.</li></ul><h3 style="margin-top:14px">My plan (only on this device)</h3><p class="small muted">Write what helps when it gets bad: first signs, skills that work, people to call, ways to keep your space safe.</p><textarea id="safety" rows="7" style="width:100%;padding:10px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface)" placeholder="1. Early signs…&#10;2. Skills that help me…&#10;3. People I can contact…&#10;4. Keeping my space safe…">${esc(S.safety)}</textarea><div class="row end" style="margin-top:12px"><button class="btn" data-a="close">Close</button><button class="btn primary" data-a="save-safety">Save plan</button></div>`)}
+function settingsDialog(){const s=S.settings;setDialog(`<h2>Settings ⚙</h2>
+ <p class="small muted">Theme</p><div class="pills">${pills([['cozy','☕ Cozy (day)'],['night','🌙 Cozy night'],['auto','Follow my device']],s.theme,'set-theme')}</div>
+ <label class="row" style="font-weight:500;color:var(--text)"><input type="checkbox" data-set="large" ${s.large?'checked':''} style="width:20px;height:20px;margin:0"> Larger text</label>
+ <label class="row" style="font-weight:500;color:var(--text)"><input type="checkbox" data-set="reduceMotion" ${s.reduceMotion?'checked':''} style="width:20px;height:20px;margin:0"> Reduce motion</label>
+ <label class="row" style="font-weight:500;color:var(--text)"><input type="checkbox" data-set="sound" ${s.sound?'checked':''} style="width:20px;height:20px;margin:0"> Soft chime when timer ends</label>
+ <label>Default focus length<select data-set="focusMins" data-num="1">${opts([[5,'5 min'],[10,'10 min'],[15,'15 min'],[25,'25 min'],[45,'45 min']],s.focusMins)}</select></label>
+ <h3 style="margin-top:14px">Your lists (one per line)</h3>
+ <label>Care basics<textarea data-list="basics" rows="4">${esc(s.basics.join('\n'))}</textarea></label>
+ <label>Urges to track on the diary card<textarea data-list="urges" rows="3">${esc(s.urges.join('\n'))}</textarea></label>
+ <label>Joy list (small pleasant things)<textarea data-list="joy" rows="4">${esc(s.joy.join('\n'))}</textarea></label>
+ <label>Comfort kit (self-soothe)<textarea data-list="comfort" rows="3">${esc(s.comfort.join('\n'))}</textarea></label>
+ <h3 style="margin-top:14px">Your data</h3><p class="small muted">Stored only in this browser — nothing is uploaded. Export a backup now and then (clearing browser data deletes it).${S.lastExport?` Last export: ${fmtDate(S.lastExport)}.`:''}</p>
+ <div class="row"><button class="btn" data-a="export">⬇ Export backup</button><label class="btn" style="margin:0;cursor:pointer;color:var(--text)">⬆ Import<input id="importFile" type="file" accept="application/json" class="sr"></label><button class="btn danger" data-a="reset">Erase everything</button></div>
+ <div class="row end" style="margin-top:14px"><button class="btn primary" data-a="close">Done</button></div>`)}
+
+/* crisis kit */
+function kitHtml(){const p=ui.kit||'menu',back=p!=='menu'?`<button class="btn ghost sm" data-a="kit" data-v="menu">← Back</button>`:'';let b='';
+ if(p==='menu')b=`<p>Nothing to fix or decide right now. First: get through this moment. Pick one.</p><div class="kitgrid">${[['breathe','🌬','Breathe','paced breathing'],['ground','👀','Ground me','5-4-3-2-1'],['tipp','🧊','Cool down','TIPP'],['stop','✋','STOP','before reacting'],['soothe','🫖','Soothe','five senses & comfort kit'],['accept','🌊','Ride the wave','urge surfing']].map(([k,i,n,d])=>`<button data-a="kit" data-v="${k}"><span style="font-size:1.5rem">${i}</span><b>${n}</b><small>${d}</small></button>`).join('')}</div><div class="row"><button class="btn" data-a="emo">🔎 Emotion check</button><button class="btn" data-a="support">☎ Get support</button></div>`;
+ if(p==='breathe')b=`<h3>Breathe</h3><p class="muted small">In through the nose for 4, out slowly for 6. Follow the circle. Stop whenever.</p><div class="breath"><div id="breathDot">Ready</div></div><div class="row end"><button class="btn primary" data-a="breath-go">Start</button></div>`;
+ if(p==='ground'){const L=[['5 things you can see',5],['4 things you can touch',4],['3 things you can hear',3],['2 things you can smell',2],['1 thing you can taste',1]];let i=0;b=`<h3>5-4-3-2-1</h3><p class="muted small">Tap each as you find it. Say them out loud if you can.</p>${L.map(([t,n])=>Array.from({length:n},(_,k)=>{const id=i++;return`<button class="gr ${ui.gr.has(id)?'on':''}" data-a="gr" data-v="${id}">${k===0?`<b>${t}</b> — `:''}#${k+1}</button>`}).join('')).join('')}`}
+ if(p==='tipp')b=`<h3>TIPP — change your body</h3><ol><li><b>Temperature:</b> cold water on your face or a cold pack on cheeks/eyes, 30–60 s.</li><li><b>Intense exercise:</b> jumping jacks, stairs, fast walk for a few minutes.</li><li><b>Paced breathing:</b> out longer than in.</li><li><b>Paired muscle relaxation:</b> tense as you breathe in, release as you breathe out.</li></ol><p class="note">Skip the cold-water step if you have a heart condition or are unsure — check with your doctor.</p>`;
+ if(p==='stop')b=`<h3>STOP</h3><ol><li><b>S</b>top — freeze. Don’t act yet.</li><li><b>T</b>ake a step back — breathe, move away.</li><li><b>O</b>bserve — feelings, urge, facts.</li><li><b>P</b>roceed mindfully — what helps my goals?</li></ol>`;
+ if(p==='soothe')b=`<h3>Soothe</h3><p class="muted small">Pick one from your comfort kit and take 5 slow minutes:</p><ul>${S.settings.comfort.map(c=>`<li>${esc(c)}</li>`).join('')}</ul><p class="small">Five senses: see something beautiful · hear something calming · smell · taste · touch.</p>`;
+ if(p==='accept')b=`<h3>Ride the wave</h3><ol><li>Name it: “This is an urge to…”</li><li>Notice where it sits in your body.</li><li>Breathe and watch — it rises, peaks, and tends to fall if you don’t feed it.</li><li>Check again in 5 minutes. Then, gently: <i>“It is what it is, and I can cope with the next bit.”</i></li></ol>`;
+ return `<div class="row"><h2 style="margin:0;flex:1">💛 Rough moment</h2>${back}<button class="btn ghost sm" data-a="close">Close</button></div>${b}${p!=='menu'?`<div class="row" style="margin-top:14px"><button class="btn sage" data-a="kit-done">I feel a bit steadier</button><button class="btn" data-a="emo">Emotion check</button></div>`:''}`}
+const renderKit=()=>{stopBreath();setDialog(kitHtml())};
+function breathGo(){stopBreath();let t=0;const dot=$('#breathDot');const step=()=>{const d=$('#breathDot');if(!d){stopBreath();return}const c=t%10;if(c<4){d.className='in';d.textContent=`In ${c+1}`}else{d.className='out';d.textContent=`Out ${c-3}`}t++};step();ui.breath=setInterval(step,1000)}
+
+/* emotion check */
+function emoDialog(){const E=ui.emo||(ui.emo={step:0,emotion:'Sadness',i0:5,urge:'',facts:'',story:'',fit:'',i1:null});let b='';
+ if(E.step===0)b=`<h3>1 · Name it</h3><label>What am I feeling most?<select id="emoSel">${opts(EMO_LIST.map(x=>[x,x]),E.emotion)}</select></label><label>How strong? <b id="i0v">${E.i0}</b>/10<input id="emoI0" type="range" min="0" max="10" value="${E.i0}"></label><label>What is the urge?<input id="emoUrge" value="${esc(E.urge)}" placeholder="e.g. hide, snap, scroll, cancel plans"></label><div class="row end" style="margin-top:12px"><button class="btn primary" data-a="emo-next">Next</button></div>`;
+ if(E.step===1)b=`<h3>2 · Facts vs story</h3><label>Just the facts (what a camera would record)<textarea id="emoFacts" rows="3">${esc(E.facts)}</textarea></label><label>The story I’m telling myself<textarea id="emoStory" rows="3">${esc(E.story)}</textarea></label><p class="small muted">Could there be another explanation? What would I tell a friend?</p><div class="row end"><button class="btn ghost" data-a="emo-back">Back</button><button class="btn primary" data-a="emo-next">Next</button></div>`;
+ if(E.step===2)b=`<h3>3 · Does the feeling fit the facts?</h3><p class="muted small">Both the emotion and its intensity.</p><div class="kitgrid">${[['fits','✔','Fits','it makes sense'],['partly','◐','Partly','some fits, some bigger'],['no','✖','Doesn’t fit','too big or not helpful']].map(([k,i,n,d])=>`<button data-a="emo-fit" data-v="${k}"><span style="font-size:1.4rem">${i}</span><b>${n}</b><small>${d}</small></button>`).join('')}</div><button class="btn ghost" data-a="emo-back">Back</button>`;
+ if(E.step===3){const g=E.fit==='fits'?`<p>Your feeling fits — that’s information, not a flaw. Choose:</p><ul><li><b>Problem solve</b> if something can change.</li><li>If it can’t change: <b>radical acceptance</b>, then <b>self-soothe</b> and <b>validate yourself</b>.</li></ul>`:E.fit==='partly'?`<p>Some fits, some is bigger than the facts. Do a little of both:</p><ul><li>Problem solve the real part.</li><li>${esc(OPP[E.emotion]||OPP.Other)}</li></ul>`:`<p>${esc(OPP[E.emotion]||OPP.Other)}</p><p class="small muted">Do the opposite fully — body, voice, and what you do — until the feeling shifts a little.</p>`;
+  b=`<h3>4 · Next step</h3>${g}<p class="small"><b>Wise Mind check:</b> what would my wise mind do next?</p><label>How strong is it now? <b id="i1v">${E.i1??E.i0}</b>/10<input id="emoI1" type="range" min="0" max="10" value="${E.i1??E.i0}"></label><div class="row" style="margin-top:8px"><button class="btn" data-a="open-skill" data-v="solve">Problem solving</button><button class="btn" data-a="open-skill" data-v="opposite">Opposite action</button><button class="btn" data-a="open-skill" data-v="radical">Radical acceptance</button></div><div class="row end" style="margin-top:12px"><button class="btn ghost" data-a="emo-back">Back</button><button class="btn primary" data-a="emo-save">Save to diary</button></div>`}
+ setDialog(`<div class="row"><h2 style="margin:0;flex:1">🔎 Emotion check</h2><button class="btn ghost sm" data-a="close">Close</button></div>${b}`)}
+function readEmo(){const E=ui.emo;if(!E)return;const g=id=>$(id);if(g('#emoSel'))E.emotion=g('#emoSel').value;if(g('#emoI0'))E.i0=+g('#emoI0').value;if(g('#emoUrge'))E.urge=g('#emoUrge').value;if(g('#emoFacts'))E.facts=g('#emoFacts').value;if(g('#emoStory'))E.story=g('#emoStory').value;if(g('#emoI1'))E.i1=+g('#emoI1').value}
+
+/* ---------- actions ---------- */
+function exportData(){S.lastExport=todayStr();save();const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:'application/json'}));a.download=`cozy-focus-backup-${todayStr()}.json`;document.body.append(a);a.click();a.remove();toast('Backup downloaded.')}
+function weekText(){const td=todayStr();let o=`Diary summary (${fmtDate(addDays(td,-6))} – ${fmtDate(td)})\n`;for(let i=-6;i<=0;i++){const d=addDays(td,i),x=S.diary[d]||{emo:{},urge:{}},ci=S.checkins[d]||{},sk=Object.keys(S.skillLog[d]||{}).map(id=>(SKILLS.find(s=>s.id===id)||{}).n).filter(Boolean);
+ o+=`\n${fmtDate(d)} — mood ${ci.mood||'–'}/5, energy ${ci.energy||'–'}, sleep ${x.sleep||'–'}\n  Emotions: ${Object.entries(x.emo||{}).map(([k,v])=>k+' '+v).join(', ')||'–'}\n  Urges: ${Object.entries(x.urge||{}).map(([k,v])=>k+' '+v).join(', ')||'–'}\n  Skills: ${sk.join(', ')||'–'}\n`}return o}
+const ACT={
+ nav:d=>{ui.view=d.v;ui.process=false;render();scrollTo(0,0)},
+ onboard:()=>{S.onboarded=true;commit()},
+ examples:()=>{S.onboarded=true;const p={id:uid(),title:'Make my desk pleasant',outcome:'A clear desk I like sitting at',status:'active'};S.projects.push(p);[['Drink a glass of water',{energy:'low',mins:2,status:'next'}],['Open the thing I’ve been avoiding — for just 2 minutes',{energy:'low',mins:5,status:'next',cue:'When I sit down → open it'}],['Put on a favourite song and listen',{energy:'low',mins:5,status:'next',kind:'pleasant'}],['Clear one corner of the desk',{energy:'low',mins:10,status:'next',projectId:p.id,kind:'mastery'}],['Reply to one message',{energy:'med',mins:10,status:'next'}],['Something I keep forgetting to sort',{}]].forEach(([t,x])=>addTask(t,x));commit()},
+ mood:d=>{const c=S.checkins[todayStr()]||(S.checkins[todayStr()]={});c.mood=c.mood===+d.v?undefined:+d.v;commit()},
+ energy:d=>{const c=S.checkins[todayStr()]||(S.checkins[todayStr()]={});c.energy=c.energy===d.v?undefined:d.v;commit()},
+ basic:d=>{const td=todayStr(),n=S.settings.basics[+d.v],b=S.basics[td]||(S.basics[td]={});b[n]=!b[n];commit()},
+ toggle:(d,e)=>{const t=task(d.id);if(!t)return;if(t.status==='done'){setStatus(t,'next');commit()}else completeTask(t,e.target)},
+ today:d=>{const t=task(d.id),td=todayStr();t.today=isPlanned(t)?null:td;if(t.today){const cap={low:2,med:3,high:5}[energyLevel()];if(S.tasks.filter(isPlanned).length>cap)toast('That’s past your comfy limit for today — fine, but consider swapping one.')}commit()},
+ tomorrow:d=>{const t=task(d.id),tm=addDays(todayStr(),1);t.today=t.today===tm?null:tm;commit()},
+ focus:d=>startFocus(d.id),
+ edit:d=>{const t=task(d.id);if(!t)return;ui.edit=JSON.parse(JSON.stringify(t));taskDialog()},
+ close:()=>closeDialog(),
+ 'step-add':()=>{readTaskForm();const i=$('#stepNew');if(i&&i.value.trim()){ui.edit.steps.push({t:i.value.trim(),done:false})}taskDialog()},
+ 'step-toggle':d=>{readTaskForm();const s=ui.edit.steps[+d.i];s.done=!s.done;taskDialog()},
+ 'step-del':d=>{readTaskForm();ui.edit.steps.splice(+d.i,1);taskDialog()},
+ 'step-starter':()=>{readTaskForm();['Open it / get the materials out','Do the first 2 minutes','Write down what comes next'].forEach(t=>ui.edit.steps.push({t,done:false}));taskDialog()},
+ 'del-task':()=>{const id=ui.edit.id,before=snap();S.tasks=S.tasks.filter(t=>t.id!==id);closeDialog();commit();toast('Deleted.',()=>{const o=JSON.parse(before);S.tasks=o.t;S.projects=o.p;commit()})},
+ dump:()=>dumpDialog(),stuck:()=>stuckDialog(),support:()=>supportDialog(),settings:()=>settingsDialog(),
+ 'save-safety':()=>{S.safety=$('#safety').value;save();toast('Saved on this device.')},
+ process:()=>{ui.process=true;ui.wiz={};render()},
+ 'wz-exit':()=>{ui.process=false;render()},
+ 'wz-set':d=>{ui.wiz.title=$('#wzTitle').value;ui.wiz.wait=$('#wzWait').value;const k=d.k,v=k==='mins'?+d.v:d.v;ui.wiz[k]=ui.wiz[k]===v?(k==='mins'?null:''):v;render()},
+ 'wz-today':()=>{ui.wiz.title=$('#wzTitle').value;ui.wiz.wait=$('#wzWait').value;ui.wiz.today=!ui.wiz.today;render()},
+ 'wz-go':d=>{const t=task(ui.wiz.id);if(!t)return;const W=ui.wiz;W.title=$('#wzTitle').value.trim()||t.title;W.wait=$('#wzWait').value;W.projectId=$('#wzProj').value;
+  t.title=W.title;t.energy=W.energy||'med';t.mins=W.mins||null;t.context=W.context||'';t.projectId=W.projectId||'';
+  if(d.to==='skip'){t.created=Date.now()}
+  else if(d.to==='next'){setStatus(t,'next');if(W.today)t.today=todayStr()}
+  else if(d.to==='waiting'){t.waitingOn=W.wait||'';setStatus(t,'waiting')}
+  else if(d.to==='someday')setStatus(t,'someday');
+  else if(d.to==='trash')S.tasks=S.tasks.filter(x=>x!==t);
+  else if(d.to==='done'){setStatus(t,'done');burst($('[data-to=done]'));toast(pick(PRAISE))}
+  else if(d.to==='project'){S.tasks=S.tasks.filter(x=>x!==t);S.projects.push({id:uid(),title:W.title,outcome:'',status:'active',lastReviewed:todayStr(),reviewEvery:7});ui.process=false;ui.wiz={};ui.view='projects';commit();toast('Project created — add its first next action.');return}
+  ui.wiz={};if(!inboxN()){ui.process=false;toast('Inbox zero! Your head is lighter. 🌿')}commit()},
+ fctx:d=>{ui.ctx=d.v;render()},fen:d=>{ui.en=d.v;render()},
+ editproj:d=>projDialog(proj(d.id)),
+ 'del-proj':d=>{S.projects=S.projects.filter(p=>p.id!==d.id);S.tasks.forEach(t=>{if(t.projectId===d.id)t.projectId=''});closeDialog();commit()},
+ 'done-proj':d=>{proj(d.id).status='done';closeDialog();commit();toast('Project complete! 🎉')},
+ pickfor:()=>{const allowed={low:['low'],med:['low','med'],high:['low','med','high']}[energyLevel()],c=S.tasks.filter(t=>t.status==='next'&&ready(t)&&allowed.includes(t.energy||'med')).sort((a,b)=>(a.mins||10)-(b.mins||10)).slice(0,3);if(!c.length){toast('Capture one little thing first — then I can pick for you.');return}closeDialog();const t=pick(c);t.today=todayStr();startFocus(t.id,5);commit()},
+ addjoy:d=>{closeDialog();addTask(d.v||pick(S.settings.joy),{status:'next',kind:'pleasant',energy:'low',mins:15,today:todayStr()});commit();toast('Added something just for you. 🌿')},
+ 'f-add':()=>{S.focus.endsAt+=3e5;S.focus.total+=3e5;commit()},
+ 'f-more':()=>{S.focus.endsAt=Date.now()+6e5;S.focus.total=6e5;S.focus.finished=false;S.focus.rated=false;commit()},
+'rev-proj':d=>{proj(d.id).lastReviewed=todayStr();commit();toast('Reviewed. Nice steering. ◈')},
+'f-rate':d=>{const f=S.focus;if(!f)return;S.focusLog.push({ts:Date.now(),mins:Math.round(f.total/6e4),rating:+d.v,taskId:f.taskId||null});f.rated=true;commit();toast('Logged. Noticing is a skill too. 🎯')},
+ 'f-stop':()=>{S.focus=null;commit()},
+ 'f-break':()=>{S.focus={taskId:null,title:'Break',cue:'',endsAt:Date.now()+3e5,total:3e5,startedAt:Date.now(),finished:false};commit()},
+ 'f-done':e=>{const f=S.focus,t=f&&f.taskId&&task(f.taskId);if(t){const m=Math.max(1,Math.round((Date.now()-f.startedAt)/6e4));t.actual=(t.actual||0)+m;completeTask(t,e.target)}else{S.focus=null;commit()}},
+ smod:d=>{ui.skillMod=d.v;render()},
+ 'skill-use':d=>{const l=S.skillLog[todayStr()]||(S.skillLog[todayStr()]={});l[d.id]=l[d.id]===+d.v?undefined:+d.v;if(l[d.id]===undefined)delete l[d.id];ui.openSkills.add(d.id);commit();if(l[d.id])toast('Logged — that’s skill practice. 🌿')},
+ 'dia-set':d=>{const x=dia(todayStr())[d.g];x[d.k]=x[d.k]===+d.v?undefined:+d.v;if(x[d.k]===undefined)delete x[d.k];commit()},
+ 'dia-sleep':d=>{const x=dia(todayStr());x.sleep=x.sleep===d.v?'':d.v;commit()},
+ copyweek:()=>{const t=weekText();(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('Copied — paste it into a message or notes.')).catch(()=>{setDialog(`<h2>Week summary</h2><textarea rows="14" style="width:100%" readonly>${esc(t)}</textarea><div class="row end"><button class="btn primary" data-a="close">Close</button></div>`)})},
+ finishrev:()=>{S.lastReview=todayStr();commit();toast('Review done. Be proud of that. ☕')},
+ kit:d=>{ui.kit=d.v;renderKit()},'kit-done':()=>{closeDialog();toast('Good. One thing at a time. 🌿')},
+ 'breath-go':()=>breathGo(),
+ gr:d=>{const v=+d.v;ui.gr.has(v)?ui.gr.delete(v):ui.gr.add(v);renderKit()},
+ emo:()=>{ui.emo=null;emoDialog()},
+ 'emo-next':()=>{readEmo();ui.emo.step++;emoDialog()},'emo-back':()=>{readEmo();ui.emo.step--;emoDialog()},
+ 'emo-fit':d=>{ui.emo.fit=d.v;ui.emo.step=3;emoDialog()},
+ 'emo-save':()=>{readEmo();const E=ui.emo;S.emotionLog.push({id:uid(),ts:Date.now(),emotion:E.emotion,i0:E.i0,i1:E.i1,urge:E.urge,facts:E.facts,story:E.story,fit:E.fit});closeDialog();commit();toast('Saved. Naming it already takes some of its power.')},
+ 'open-skill':d=>{closeDialog();ui.view='skills';ui.skillMod='all';ui.skillQ='';ui.openSkills.add(d.v);render();setTimeout(()=>{const e=$(`[data-sid="${d.v}"]`);e&&e.scrollIntoView({block:'center'})},30)},
+ 'set-theme':d=>{S.settings.theme=d.v;save();applyTheme();settingsDialog()},
+ export:()=>exportData(),
+ reset:()=>{if(confirm('Erase ALL data on this device? Export a backup first if unsure.')){localStorage.removeItem(KEY);S=defaults();closeDialog();render()}}
+};
+document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el)return;const f=ACT[el.dataset.a];if(f){const r=f(el.dataset,e);}});
+const FORMS={
+ capture:f=>{const i=$('#capIn');if(addTask(i.value)){i.value='';commit();toast('Captured. It’s safe in your inbox.')}},
+ addnext:f=>{const v=f.t.value;if(addTask(v,{status:'next',context:ui.ctx!=='all'?ui.ctx:''}))commit()},
+ addproj:f=>{const v=f.t.value.trim();if(v){S.projects.push({id:uid(),title:v,outcome:'',status:'active',lastReviewed:todayStr(),reviewEvery:7});commit()}},
+ addtask:f=>{if(addTask(f.t.value,{status:'next',projectId:f.dataset.project}))commit()},
+ dump:f=>{const ls=lines(f.t.value);ls.forEach(l=>addTask(l));closeDialog();commit();if(ls.length)toast(`${ls.length} thing${ls.length>1?'s':''} out of your head. 🌿`)},
+ savetask:()=>{readTaskForm();const i=$('#stepNew');if(i&&i.value.trim())ui.edit.steps.push({t:i.value.trim(),done:false});const e=ui.edit,t=task(e.id);if(!t)return;const was=t.status;Object.assign(t,e);if(e.status!==was)setStatus(t,e.status);else if(t.status!=='next')t.today=null;closeDialog();commit()},
+ saveproj:f=>{const p=proj(f.dataset.id);p.title=f.title.value.trim()||p.title;p.outcome=f.outcome.value;closeDialog();commit()}
+};
+document.addEventListener('submit',e=>{const f=e.target.closest('form[data-form]');if(!f)return;e.preventDefault();const h=FORMS[f.dataset.form];if(h)h(f)});
+document.addEventListener('change',e=>{const el=e.target;
+ if(el.dataset.set){S.settings[el.dataset.set]=el.type==='checkbox'?el.checked:(el.dataset.num?+el.value:el.value);save();applyTheme()}
+ else if(el.dataset.list){S.settings[el.dataset.list]=lines(el.value);save();render()}
+ else if(el.dataset.note==='checkin'){const c=S.checkins[todayStr()]||(S.checkins[todayStr()]={});c.note=el.value;save()}
+ else if(el.dataset.note==='diary'){dia(todayStr()).note=el.value;save()}
+ else if(el.dataset.rev!==undefined){const R=S.reviews[weekKey()];R.steps[+el.dataset.rev]=el.checked;save()}
+ else if(el.id==='importFile'&&el.files[0]){const r=new FileReader();r.onload=()=>{try{const o=JSON.parse(r.result);if(!Array.isArray(o.tasks))throw 0;if(confirm('Replace current data with this backup?')){const d=defaults();S=Object.assign(d,o);S.settings=Object.assign(d.settings,o.settings||{});save();closeDialog();render();toast('Backup restored.')}}catch(x){toast('That file doesn’t look like a Cozy Focus backup.')}};r.readAsText(el.files[0])}});
+document.addEventListener('input',e=>{const el=e.target;if(el.id==='skillQ'){ui.skillQ=el.value;const pos=el.selectionStart;render();const n=$('#skillQ');n.focus();n.setSelectionRange(pos,pos)}
+ if(el.id==='emoI0')$('#i0v').textContent=el.value;if(el.id==='emoI1')$('#i1v').textContent=el.value});
+document.addEventListener('keydown',e=>{
+ if(e.key==='/'&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)&&!dlg.open){e.preventDefault();ui.view!=='today'&&0;$('#capIn').focus()}
+ if(e.key==='Enter'&&e.target.id==='stepNew'){e.preventDefault();ACT['step-add']()}
+ if(e.key==='Enter'&&(e.target.id==='wzTitle'||e.target.id==='wzWait'))e.preventDefault()});
+document.addEventListener('toggle',e=>{const d=e.target;if(d.matches&&d.matches('details.skill')){d.open?ui.openSkills.add(d.dataset.sid):ui.openSkills.delete(d.dataset.sid)}},true);
+
+/* ---------- render ---------- */
+function applyTheme(){const th=S.settings.theme,dark=th==='night'||(th==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);const r=document.documentElement;r.dataset.theme=dark?'night':'cozy';r.classList.toggle('large',!!S.settings.large);r.classList.toggle('rm',!!S.settings.reduceMotion);const m=document.querySelector('meta[name=theme-color]');if(m)m.content=dark?'#1d1613':'#f7efe3'}
+matchMedia('(prefers-color-scheme: dark)').addEventListener&&matchMedia('(prefers-color-scheme: dark)').addEventListener('change',applyTheme);
+function greeting(){const h=new Date().getHours(),g=h<5?'Still up, night owl':h<12?'Good morning':h<18?'Good afternoon':'Good evening';return`<h1>${g} ☕</h1><p>${GAPS[Math.floor(Date.now()/864e5)%GAPS.length]}</p>`}
+function render(){applyTheme();
+ $('#nav').innerHTML=`<div class="brand">☕ Cozy Focus</div>`+NAV.map(([k,i,l])=>`<button data-a="nav" data-v="${k}" ${ui.view===k?'aria-current="page"':''}><span class="ni" aria-hidden="true">${i}</span><span>${l}</span>${k==='inbox'&&inboxN()?`<span class="badge" aria-label="${inboxN()} items">${inboxN()}</span>`:''}</button>`).join('')+`<div class="sp"></div><button data-a="settings"><span class="ni" aria-hidden="true">⚙</span><span>Settings</span></button>`;
+ $('#hello').innerHTML=greeting();
+ $('#view').innerHTML=(saveFailed?card('','<b>Can’t save in this browser</b> (private mode or storage blocked). Use Settings → Export to keep your data.','warm'):'')+VIEWS[ui.view]();
+ renderFocus()}
+render();
+})();
+</script>
+</body>
+</html>
