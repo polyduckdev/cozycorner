@@ -1,0 +1,17 @@
+{
+  "name": "Cozy Focus",
+  "short_name": "Cozy Focus",
+  "description": "Gemütlich fokussiert – Aufgaben, Selbsthilfe und Tagebuch, nur auf deinem Gerät.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f7efe3",
+  "theme_color": "#f7efe3",
+  "lang": "de",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

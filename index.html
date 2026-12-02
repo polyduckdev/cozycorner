@@ -7,6 +7,11 @@
 <meta name="description" content="Eine gemütliche, private GTD-App mit DBT-Skills, Tagebuch, Verhaltensaktivierung und ADHS-freundlichen Fokus-Werkzeugen.">
 <meta name="theme-color" content="#f7efe3">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%98%95%3C/text%3E%3C/svg%3E">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Cozy Focus">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <style>
 
 :root,[data-theme=cozy]{
@@ -250,6 +255,25 @@ img,svg,table{max-width:100%}
 }
 @media (min-width:720px){.fab{display:none!important}}
 @media (max-width:719px){.capy{display:none!important}}
+.lock{position:fixed;inset:0;z-index:100;background:rgba(40,25,15,.55);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:16px}
+.lockbox{background:var(--surface,#fff);border-radius:24px;padding:24px;width:min(340px,100%);text-align:center;box-shadow:0 20px 50px -20px rgba(0,0,0,.5)}
+.lockicon{font-size:2rem}
+.dots{display:flex;justify-content:center;gap:14px;margin:14px 0}
+.dots i{width:14px;height:14px;border-radius:50%;border:2px solid var(--accent,#b8693a)}
+.dots i.on{background:var(--accent,#b8693a)}
+.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:8px}
+.key{min-height:56px;border-radius:16px;border:1.5px solid var(--line,#e2cdb3);background:var(--surface,#fff);font-size:1.3rem;font-weight:600;color:var(--text,#3b2a1e)}
+.key:active{transform:scale(.92)}
+.sugg{padding:8px 0;border-bottom:1px dashed var(--line,#e2cdb3)}
+.sugg:last-child{border-bottom:0}
+#printArea{display:none}
+@media print{
+ body *{visibility:hidden!important}
+ #printArea,#printArea *{visibility:visible!important}
+ #printArea{display:block!important;position:absolute;left:0;top:0;width:100%;padding:16px;color:#000;background:#fff;font-size:11pt}
+ #printArea table{width:100%;border-collapse:collapse;font-size:9pt}
+ #printArea th,#printArea td{border:1px solid #999;padding:4px;text-align:left;vertical-align:top}
+}
 
 </style>
 </head>
@@ -697,8 +721,8 @@ function play(kind){if(!S||!S.settings.sound)return;const name=S.settings.snd[ki
 
 /* ---------- state ---------- */
 const KEY='cozy-focus-v1';
-const defaults=()=>({tasks:[],projects:[],checkins:{},basics:{},reviews:{},skillLog:{},diary:{},emotionLog:[],focusLog:[],safety:'',focus:null,lastReview:null,lastExport:null,onboarded:false,therapy:[],
- settings:{theme:'cozy',lang:'de',large:false,reduceMotion:false,sound:true,volume:0.5,snd:{done:'pop',timer:'bowl'},focusMins:15,notif:false,mail:'',
+const defaults=()=>({tasks:[],projects:[],checkins:{},basics:{},reviews:{},skillLog:{},diary:{},emotionLog:[],focusLog:[],safety:'',focus:null,lastReview:null,lastExport:null,onboarded:false,therapy:[],learn:{},qlog:[],actlog:[],
+ settings:{theme:'cozy',lang:'de',large:false,reduceMotion:false,sound:true,volume:0.5,snd:{done:'pop',timer:'bowl'},focusMins:15,notif:false,learn:true,checkinAt:'',checkinDone:'',pinHash:'',mail:'',
   basics:['Wasser trinken','Etwas essen','Frische Luft oder dehnen','Medikamente / Vitamine (wie verschrieben)','Waschen / anziehen','Einem Menschen schreiben'],
   urges:['Drang, mich zurückzuziehen / zu vermeiden','Drang, impulsiv zu handeln','Drang, mir selbst weh zu tun'],
   joy:['Warme Dusche oder Bad','Lieblingslied, wirklich hinhören','Tee oder Kakao, langsam','Kurzer Spaziergang draußen','Einer Freundin etwas Nettes schreiben','20 Min. eines Spiels, das ich mag','Kuschelige Decke + Lieblingsserie','Zeichnen / Kritzeln / etwas machen'],
@@ -791,6 +815,7 @@ function viewToday(){
  const now=Date.now(),th=(S.therapy||[]).slice().sort((a,b)=>a.when<b.when?-1:1),nextTh=th.filter(x=>new Date(x.when).getTime()>=now-36e5);
  out+=card(TX('Therapietermine 🗓','Therapy appointments 🗓'),`${nextTh.length?`<ul class="tasks">${nextTh.map(x=>{const d=new Date(x.when);return`<li class="task"><span class="tbody"><span class="ttitle">${d.toLocaleString(loc(),{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</span>${x.note?`<span class="cue">${esc(x.note)}</span>`:''}</span><span class="tact"><button class="btn sm ghost" data-a="th-del" data-id="${x.id}">✕</button></span></li>`}).join('')}</ul>`:`<p class="empty">${TX('Noch kein Termin eingetragen.','No appointment entered yet.')}</p>`}
  <form data-form="therapy" class="dform" style="margin-top:10px"><div class="grid2"><label>${TX('Datum','Date')}<input type="date" name="d" required></label><label>${TX('Uhrzeit','Time')}<input type="time" name="t" required></label></div><label>${TX('Notiz (optional, z. B. Praxis, Thema)','Note (optional, e.g. clinic, topic)')}<input name="n" maxlength="80"></label><div class="row end"><button class="btn primary">${TX('Termin speichern','Save appointment')}</button></div></form>`,'sage');
+ out+=actCard();
  if(!S.onboarded)out+=card(L('onbTitle'),`<p>${L('onbBody')}</p><ol>${L('onbSteps').map(x=>`<li>${x}</li>`).join('')}</ol><div class="row"><button class="btn primary" data-a="onboard">${L('gotIt')}</button><button class="btn" data-a="examples">${L('addExamples')}</button></div>`,'soft');
  const mood=L('mood');
  out+=card(L('moodQ'),`<div class="mood" role="group" aria-label="${L('moodQ')}">${[1,2,3,4,5].map(n=>`<button data-a="mood" data-v="${n}" class="${ci.mood===n?'on':''}" aria-pressed="${ci.mood===n}"><span aria-hidden="true">${['😞','😕','😐','🙂','😄'][n-1]}</span><span>${mood[n-1]}</span></button>`).join('')}</div>
@@ -855,7 +880,7 @@ function viewLater(){const w=S.tasks.filter(t=>t.status==='waiting'),s=S.tasks.f
 function viewSkills(){const used=S.skillLog[todayStr()]||{};const q=ui.skillQ.toLowerCase(),li0=li();
  let items=SKILLS.filter(s=>(ui.skillMod==='all'||s.m===ui.skillMod)&&(!q||(s.n[li0]+' '+s.t[li0]+' '+s.w[li0]+' '+s.s[li0].join(' ')).toLowerCase().includes(q)));
  return card(L('toolkit'),`<p>${L('toolkitBody')}</p><div class="row"><button class="btn sage" data-a="kit" data-v="menu">${L('kitBtn')}</button><button class="btn" data-a="emo">${L('emoBtn')}</button></div>`,'soft')+
- `<div class="card"><input id="skillQ" type="search" placeholder="${L('searchSk')}" value="${esc(ui.skillQ)}" aria-label="${L('searchSk')}" class="ta" style="padding:10px 12px"><div class="pills">${pills([['all',L('all')],...MODS.map(m=>[m[0],`${m[2]} ${m[1][li0]}`])],ui.skillMod,'smod')}</div></div>`+
+ learnBlock()+`<div class="card"><input id="skillQ" type="search" placeholder="${L('searchSk')}" value="${esc(ui.skillQ)}" aria-label="${L('searchSk')}" class="ta" style="padding:10px 12px"><div class="pills">${pills([['all',L('all')],...MODS.map(m=>[m[0],`${m[2]} ${m[1][li0]}`])],ui.skillMod,'smod')}</div></div>`+
  (items.length?items.map(s=>`<details class="skill" data-sid="${s.id}" ${ui.openSkills.has(s.id)?'open':''}><summary><b>${esc(s.n[li0])}</b><span>${esc(s.t[li0])}</span>${used[s.id]?`<span class="chip k">${L('usedToday')}</span>`:''}</summary><div class="sb"><p><b>${L('whenL')}</b> ${esc(s.w[li0])}</p><ol>${s.s[li0].map(x=>`<li>${esc(x)}</li>`).join('')}</ol>${s.note?`<p class="note">${esc(s.note[li0])}</p>`:''}${s.link?`<p><a href="${s.link[0]}" target="_blank" rel="noopener">${esc(s.link[1][li0])} ↗</a></p>`:''}
  <div class="row">${s.tool==='emo'?`<button class="btn sm" data-a="emo">${L('doGuided')}</button>`:''}${s.tool==='joy'?`<button class="btn sm" data-a="addjoy" data-v="">${L('addJoyToday')}</button>`:''}<span class="small muted">${L('triedIt')}</span>${pills([[1,L('helped')[0]],[3,L('helped')[1]],[5,L('helped')[2]]],used[s.id]||'','skill-use',`data-id="${s.id}"`)}</div></div></details>`).join(''):`<p class="empty">${L('noSkill')}</p>`)}
 
@@ -872,12 +897,12 @@ function viewDiary(){const td=todayStr(),d=dia(td),sl=S.skillLog[td]||{},wk=Arra
  <tr><td>${L('sleepRow')}</td>${wk.map(x=>`<td>${esc((S.diary[x]||{}).sleep||'')}</td>`).join('')}</tr></tbody></table></div>`;
  return (urgeFlag(td)?card(L('urgeAlertT'),`<p>${L('urgeAlertB')}</p><button class="btn primary" data-a="support">${L('openSupport')}</button> <button class="btn" data-a="kit" data-v="menu">${L('skillsNow')}</button>`,'warm'):'')+
  card(L('diaryCard'),`<p class="small muted">${L('diaryHint')}</p>
- <h3>${L('emotions')}</h3>${DIARY_KEYS.map((k,i)=>rate('emo',k,emoL[i],d.emo[k])).join('')}<h3 style="margin-top:12px">${L('urges')}</h3>${urgeL.map(u=>rate('urge',u,u,d.urge[u])).join('')}
+ <h3>${L('emotions')}</h3>${DIARY_KEYS.map((k,i)=>rate('emo',k,emoL[i],d.emo[k])).join('')}<h3 style="margin-top:12px">${L('urges')}</h3>${urgeL.map(u=>rate('urge',u,u,d.urge[u])+actedRow(u,d)).join('')}
  <h3 style="margin-top:12px">${L('sleepLast')}</h3><div class="pills">${pills(L('sleepOpts').map((o,i)=>[['<5','5-6','7-8','9+'][i],o]),d.sleep,'dia-sleep')}</div>
  <h3 style="margin-top:12px">${L('skillsToday')} <span class="chip">${Object.keys(sl).length}</span></h3><p class="small">${Object.keys(sl).length?Object.entries(sl).map(([id,r])=>{const s=SKILLS.find(x=>x.id===id);return s?`<span class="chip k">${esc(s.n[li()])} · ${L('helped')[r===1?0:r===3?1:2]}</span>`:''}).join(' '):L('noneLogged')}</p>
  ${el.length?`<p class="small"><b>${L('emoToday')}</b> ${el.map(e=>`${esc(L('emoList')[e.ei])} ${e.i0}${e.i1!=null?'→'+e.i1:''}`).join(', ')}</p>`:''}
  <textarea data-note="diary" rows="2" placeholder="${L('notesTher')}" aria-label="${L('notesTher')}" class="ta" style="margin-top:8px">${esc(d.note||'')}</textarea>`)+
- card(L('weekCard'),`${tbl}<div class="row" style="margin-top:10px"><button class="btn" data-a="copyweek">${L('copyWeek')}</button></div>`)}
+ card(L('weekCard'),`${tbl}<div class="row" style="margin-top:10px"><button class="btn" data-a="copyweek">${L('copyWeek')}</button><button class="btn" data-a="print-diary">🖨 ${TX('Als Bogen drucken','Print as sheet')}</button></div>`)}
 
 function weekKey(){const d=new Date(),day=(d.getDay()+6)%7;d.setDate(d.getDate()-day);return ymd(d)}
 function viewReflect(){const wk=weekKey(),R=S.reviews[wk]||(S.reviews[wk]={steps:[]}),td=todayStr();
@@ -1109,6 +1134,13 @@ function viewSettings(){const s=S.settings,de=LANG==='de';
  <label class="set-field">${de?'Drang-Liste fürs Tagebuch':'Urge list for the diary'}<textarea data-list="urges" rows="3">${esc(s.urges.join('\n'))}</textarea></label>
  <label class="set-field">${de?'Freude-Liste':'Joy list'}<textarea data-list="joy" rows="4">${esc(s.joy.join('\n'))}</textarea></label>
  <label class="set-field">${de?'Trost-Liste':'Comfort list'}<textarea data-list="comfort" rows="3">${esc(s.comfort.join('\n'))}</textarea></label>`)+
+ card(de?'Als App auf dem Gerät 📲':'Install as app 📲',`<p class="small">${de?'<b>iPhone/iPad:</b> In Safari unten auf Teilen → „Zum Home-Bildschirm“. <b>Android/PC:</b> im Browser-Menü „App installieren“. Danach startet Cozy Focus im Vollbild und funktioniert auch offline.':'<b>iPhone/iPad:</b> In Safari tap Share → “Add to Home Screen”. <b>Android/PC:</b> “Install app” in the browser menu. Then it opens full screen and works offline.'}</p>`,'soft')+
+ card(de?'Sperre & Erinnerungen 🔒':'Lock & reminders 🔒',`<label class="set-field">${de?'Täglicher Check-in um (leer = aus)':'Daily check-in at (empty = off)'}<input type="time" data-set="checkinAt" value="${esc(S.settings.checkinAt||'')}"></label><p class="small muted">${de?'Erinnert nur, wenn du heute noch keine Stimmung eingetragen hast.':'Only reminds if you have not logged a mood today.'}</p>
+ ${S.settings.pinHash?`<label class="set-field">${de?'Aktuelle PIN':'Current PIN'}<input id="pinOld" type="password" inputmode="numeric" maxlength="4"></label>`:''}
+ <label class="set-field">${de?'Neue PIN (4 Ziffern)':'New PIN (4 digits)'}<input id="pinNew" type="password" inputmode="numeric" maxlength="4"></label>
+ <div class="row"><button class="btn sm" data-a="pin-set">${de?'PIN speichern':'Save PIN'}</button>${S.settings.pinHash?`<button class="btn sm danger" data-a="pin-clear">${de?'PIN entfernen':'Remove PIN'}</button>`:''}</div>
+ <p class="small muted">${de?'Die Sperre hält nur Blicke auf diesem Gerät ab. Die PIN wird als Prüfsumme gespeichert, nicht im Klartext.':'The lock only keeps others from looking on this device. The PIN is stored as a hash, not in plain text.'}</p>`)+
+ card(de?'Lernende Vorschläge 🧠':'Learning suggestions 🧠',`<div class="set-list">${sw('learn',de?'Aus meinen Bewertungen lernen':'Learn from my ratings')}</div><p class="small muted">${de?'Bleibt auf diesem Gerät. Jede Bewertung „Hat geholfen?“ verbessert künftige Vorschläge. Krisenbegriffe lösen nie Übungen aus, sondern zeigen Hilfe.':'Stays on this device. Each “Helped?” rating improves future suggestions. Crisis words never trigger exercises; they show support.'}</p><button class="btn sm" data-a="learn-reset">${de?'Gelerntes zurücksetzen':'Reset learning'}</button>`)+
  card(de?'Fokus & Daten':'Focus & data',`<label class="set-field">${de?'Standard-Fokuslänge':'Default focus length'}<select data-set="focusMins" data-num="1">${selOpts([[5,'5 min'],[10,'10 min'],[15,'15 min'],[25,'25 min'],[45,'45 min']],s.focusMins)}</select></label>
  <p class="small muted">${de?'Alles bleibt in diesem Browser. Mach ab und zu ein Backup, denn Browserdaten löschen entfernt es.':'Everything stays in this browser. Make a backup now and then; clearing browser data deletes it.'}${S.lastExport?` ${de?'Letztes Backup':'Last backup'}: ${fmtDate(S.lastExport)}.`:''}</p>
  <div class="row"><button class="btn" data-a="export">⬇ ${de?'Backup exportieren':'Export backup'}</button><label class="btn" style="margin:0;cursor:pointer">⬆ ${de?'Import':'Import'}<input id="importFile" type="file" accept="application/json" class="sr"></label><button class="btn danger" data-a="reset">${de?'Alles löschen':'Erase everything'}</button></div>`)}
@@ -1179,6 +1211,89 @@ function emoDialog(){const E=ui.emo||(ui.emo={step:0,emotion:'Sadness',i0:5,urge
  setDialog(`<div class="row"><h2 style="margin:0;flex:1">🔎 ${TX('Gefühls-Check','Emotion check')}</h2><button class="btn ghost sm" data-a="close">${TX('Schließen','Close')}</button></div>${b}`)}
 function readEmo(){const E=ui.emo;if(!E)return;const g=id=>$(id);if(g('#emoSel'))E.emotionIdx=+g('#emoSel').value;if(g('#emoI0'))E.i0=+g('#emoI0').value;if(g('#emoUrge'))E.urge=g('#emoUrge').value;if(g('#emoFacts'))E.facts=g('#emoFacts').value;if(g('#emoStory'))E.story=g('#emoStory').value;if(g('#emoI1'))E.i1=+g('#emoI1').value}
 
+/* ---------- lernende Vorschläge (auf dem Gerät) ---------- */
+const PROB=[
+ {k:'start',l:['Anfangen fällt schwer','Trouble starting'],kw:['anfangen','prokrast','aufschieb','nicht anfangen','festgefahren','stuck','start','procrastin']},
+ {k:'overwhelm',l:['Überfordert','Overwhelmed'],kw:['überfordert','zu viel','chaos','überwältigt','overwhelm','too much']},
+ {k:'urge',l:['Starker Drang','Strong urge'],kw:['drang','impuls','ausrasten','hinwerfen','urge','impulsiv']},
+ {k:'anger',l:['Wut / Ärger','Anger'],kw:['wut','ärger','wütend','anger','angry','rage']},
+ {k:'anxiety',l:['Angst / Unruhe','Fear / restlessness'],kw:['angst','panik','unruhe','nervös','anxious','panic','fear']},
+ {k:'sad',l:['Traurigkeit / Tief','Sadness / low'],kw:['traurig','tief','niedergeschlagen','leer','sad','down','low mood','hopeless']},
+ {k:'lonely',l:['Einsamkeit','Loneliness'],kw:['einsam','allein','lonely','alone','isoliert']},
+ {k:'shame',l:['Scham / Schuld','Shame / guilt'],kw:['scham','schuld','versagt','nutzlos','shame','guilt','worthless']},
+ {k:'sleep',l:['Müde / Schlaf','Tired / sleep'],kw:['schlaf','müde','erschöpft','sleep','tired','exhausted']},
+ {k:'dissoc',l:['Abgetrennt / taub','Numb / detached'],kw:['abgetrennt','unwirklich','taub','numb','dissoc','spacey']},
+ {k:'focus',l:['Konzentration / Ablenkung','Focus / distraction'],kw:['fokus','konzentr','ablenk','focus','distract','zerstreut']},
+ {k:'selfcritic',l:['Selbstkritik','Self-criticism'],kw:['selbstkritik','faul','dumm','selbst','critic','harsh']}
+];
+const CRISIS_KW=['suizid','selbstmord','umbringen','nicht mehr leben','sterben will','ritzen','selbstverletz','mir weh tun','mir etwas antun','suicid','kill myself','self-harm','self harm','hurt myself','end my life','want to die'];
+const probLabel=k=>{const p=PROB.find(x=>x.k===k);return p?p.l[li()]:k};
+function probsOf(text){const t=String(text||'').toLowerCase();return PROB.filter(p=>p.kw.some(k=>t.includes(k))).map(p=>p.k)}
+function isCrisis(text){const t=String(text||'').toLowerCase();return CRISIS_KW.some(k=>t.includes(k))}
+function skillProbs(s){return probsOf([...s.t,...s.w,...s.n,...s.s.flat()].join(' '))}
+const learnedFor=(p,id)=>(((S.learn||{})[p])||{})[id]||0;
+function scoreSkill(s,probs){let sc=0;probs.forEach(p=>{if(skillProbs(s).includes(p))sc+=2;sc+=learnedFor(p,s.id)});return sc}
+function learnFrom(id,rating){if(!S.settings.learn)return;const sk=SKILLS.find(x=>x.id===id);if(!sk)return;
+ const probs=(ui.lastProbs&&ui.lastProbs.length)?ui.lastProbs:skillProbs(sk);const d={5:1,3:0.4,1:-0.6}[rating]||0;
+ S.learn=S.learn||{};probs.forEach(p=>{S.learn[p]=S.learn[p]||{};S.learn[p][id]=Math.round(((S.learn[p][id]||0)+d)*100)/100});
+ S.qlog=(S.qlog||[]).concat([{ts:Date.now(),probs,skill:id,rating}]).slice(-200)}
+function learnBlock(){const q=ui.skillQ||'';ui.lastProbs=[];if(!q.trim())return '';
+ if(isCrisis(q))return card(TX('Du bist nicht allein 💛','You are not alone 💛'),`<p>${TX('Das klingt sehr schwer. Bitte hol dir jetzt echte Hilfe: Telefonseelsorge 0800 111 0 111 (kostenlos, 24/7) oder Notruf 112.','This sounds very heavy. Please get real help now: Telefonseelsorge 0800 111 0 111 (free, 24/7) or emergency 112.')}</p><div class="row"><button class="btn primary" data-a="support">☎ ${TX('Hilfe jetzt','Support now')}</button></div>`,'warm');
+ const probs=probsOf(q);ui.lastProbs=probs;
+ if(!probs.length)return card(TX('Passende Vorschläge','Suggestions for you'),`<p class="small muted">${TX('Ich habe kein Stichwort erkannt. Probier Worte wie „anfangen“, „Wut“, „Angst“, „traurig“, „überfordert“, „einsam“, „Schlaf“ oder „Ablenkung“.','No keyword recognised. Try words like “starting”, “anger”, “fear”, “sad”, “overwhelmed”, “lonely”, “sleep” or “distraction”.')}</p>`,'soft');
+ const ranked=SKILLS.map(s=>({s,sc:scoreSkill(s,probs)})).filter(x=>x.sc>0).sort((a,b)=>b.sc-a.sc).slice(0,5);
+ if(!ranked.length)return card(TX('Passende Vorschläge','Suggestions for you'),`<p class="small muted">${TX('Dazu habe ich noch nichts Passendes.','Nothing suitable for that yet.')}</p>`,'soft');
+ const li0=li();
+ return card(`${TX('Vorschläge für','Suggestions for')}: ${probs.map(probLabel).join(', ')}`,`<p class="small muted">${TX('Sortiert nach dem, was dir bisher bei ähnlichen Momenten geholfen hat. Deine Bewertung macht die Vorschläge besser.','Ranked by what has helped you in similar moments. Your rating improves future suggestions.')}</p>`+
+ ranked.map(({s})=>{const why=skillProbs(s).filter(p=>probs.includes(p)).map(probLabel).join(', ');const n=probs.reduce((a,p)=>a+Math.max(0,learnedFor(p,s.id)),0);
+  return `<div class="sugg"><button class="link" data-a="open-skill" data-v="${s.id}"><b>${esc(s.n[li0])}</b></button> <span class="small muted">${esc(s.t[li0])}</span>${why?`<p class="small muted">${TX('Passt zu','Fits')}: ${esc(why)}${n>0?` · ${TX('hat dir schon geholfen','has helped before')}`:''}</p>`:''}<div class="row">${pills([[1,TX('Nicht geholfen','Didn’t help')],[3,TX('etwas','a bit')],[5,TX('Hat geholfen','Helped')]],(S.skillLog[todayStr()]||{})[s.id]||'','skill-use',`data-id="${s.id}"`)}</div></div>`}).join(''),'sage')}
+
+/* ---------- Check-in-Erinnerung ---------- */
+function checkCheckin(){const at=S.settings.checkinAt;if(!at)return;const now=new Date(),hm=pad(now.getHours())+':'+pad(now.getMinutes()),td=todayStr();
+ if(hm<at||S.settings.checkinDone===td||(S.checkins[td]||{}).mood)return;
+ S.settings.checkinDone=td;save();const msg=TX('Kurzer Check-in? Wie geht es dir gerade?','Quick check-in? How are you right now?');toast('☕ '+msg);play('timer');
+ if(S.settings.notif&&'Notification' in window&&Notification.permission==='granted'){try{new Notification('Cozy Focus',{body:msg})}catch(e){}}}
+setInterval(checkCheckin,60000);
+
+/* ---------- Stimmung vor und nach einer Aktivität ---------- */
+const SMILE=['😞','😕','😐','🙂','😄'];
+function actCard(){const J=S.settings.joy,de=LANG==='de';if(!J.length)return '';
+ return card(de?'Stimmung vor & nach einer Aktivität':'Mood before & after an activity',`<form data-form="act" class="dform"><label>${de?'Aktivität':'Activity'}<select name="act">${J.map(j=>`<option value="${esc(j)}">${esc(j)}</option>`).join('')}</select></label>
+ <div class="grid2"><label>${de?'Vorher':'Before'}<select name="b">${SMILE.map((e,i)=>`<option value="${i+1}" ${i===2?'selected':''}>${e} ${i+1}</option>`).join('')}</select></label><label>${de?'Danach':'After'}<select name="a">${SMILE.map((e,i)=>`<option value="${i+1}" ${i===3?'selected':''}>${e} ${i+1}</option>`).join('')}</select></label></div>
+ <div class="row end"><button class="btn primary">${de?'Speichern':'Save'}</button></div></form>`,'sage')}
+function actReflect(){const de=LANG==='de',g={};(S.actlog||[]).forEach(x=>{g[x.act]=g[x.act]||{n:0,sum:0};g[x.act].n++;g[x.act].sum+=x.a-x.b});
+ const rows=Object.entries(g).sort((a,b)=>b[1].sum/b[1].n-a[1].sum/a[1].n);
+ return card(de?'Was hebt deine Stimmung? 🌤':'What lifts your mood? 🌤',rows.length?`<ul class="tasks">${rows.map(([k,v])=>{const d=v.sum/v.n;return`<li class="task"><span class="tbody"><span class="ttitle">${esc(k)}</span><span class="meta"><span class="chip ${d>0?'k':''}">${d>0?'+':''}${d.toFixed(1)} ${de?'Punkte':'points'} · ${v.n}×</span></span></span></li>`}).join('')}</ul><p class="small muted">${de?'Durchschnittliche Veränderung von „vorher“ zu „danach“.':'Average change from “before” to “after”.'}</p>`:`<p class="empty">${de?'Noch keine Einträge. Trag heute auf „Heute“ eine Aktivität ein.':'No entries yet. Log an activity on Today.'}</p>`,'sage')}
+
+/* ---------- PIN-Sperre (nur Blickschutz auf diesem Gerät) ---------- */
+async function hashPin(p){const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('cozy-focus:'+p));return [...new Uint8Array(d)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+async function pinSet(){const nw=($('#pinNew')||{}).value||'';if(!/^\d{4}$/.test(nw)){toast(TX('Bitte genau 4 Ziffern.','Please enter exactly 4 digits.'));return}
+ if(S.settings.pinHash){const old=($('#pinOld')||{}).value||'';if(await hashPin(old)!==S.settings.pinHash){toast(TX('Aktuelle PIN stimmt nicht.','Current PIN is wrong.'));return}}
+ S.settings.pinHash=await hashPin(nw);save();toast(TX('PIN gespeichert.','PIN saved.'));render()}
+async function pinClear(){const old=($('#pinOld')||{}).value||'';if(await hashPin(old)!==S.settings.pinHash){toast(TX('Aktuelle PIN stimmt nicht.','Current PIN is wrong.'));return}
+ S.settings.pinHash='';save();const l=document.getElementById('lock');l&&l.remove();toast(TX('PIN entfernt.','PIN removed.'));render()}
+let LOCK_BUF='',hiddenAt=0;
+function paintDots(){const el=document.getElementById('lockDots');if(el)el.innerHTML=[0,1,2,3].map(i=>`<i class="${i<LOCK_BUF.length?'on':''}"></i>`).join('')}
+function showLock(){if(document.getElementById('lock'))return;LOCK_BUF='';const d=document.createElement('div');d.id='lock';d.className='lock';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');
+ d.innerHTML=`<div class="lockbox"><div class="lockicon" aria-hidden="true">🔒</div><h2>${TX('Cozy Focus ist gesperrt','Cozy Focus is locked')}</h2><div class="dots" id="lockDots"></div><p class="small muted" id="lockMsg">&nbsp;</p><div class="keys">${[1,2,3,4,5,6,7,8,9,'',0,'⌫'].map(k=>k===''?'<span></span>':`<button class="key" data-lk="${k}" aria-label="${k==='⌫'?TX('Löschen','Delete'):k}">${k}</button>`).join('')}</div></div>`;
+ document.body.append(d);paintDots()}
+document.addEventListener('click',async e=>{const k=e.target.closest('[data-lk]');if(!k)return;const v=k.dataset.lk;if(v==='⌫')LOCK_BUF=LOCK_BUF.slice(0,-1);else if(LOCK_BUF.length<4)LOCK_BUF+=v;paintDots();
+ if(LOCK_BUF.length===4){const h=await hashPin(LOCK_BUF);if(h===S.settings.pinHash){const l=document.getElementById('lock');l&&l.remove();LOCK_BUF=''}else{const m=document.getElementById('lockMsg');if(m)m.textContent=TX('Falsche PIN.','Wrong PIN.');LOCK_BUF='';paintDots()}}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){hiddenAt=Date.now()}else if(S.settings.pinHash&&Date.now()-hiddenAt>60000)showLock()});
+
+/* ---------- Drang: gehandelt ja/nein ---------- */
+function actedRow(u,d){const v=(d.acted||{})[u];return `<div class="rate"><span class="rl">${TX('gehandelt?','acted on it?')}</span><span class="pills" style="margin:0">${pills([['y',TX('Ja','Yes')],['n',TX('Nein','No')]],v||'','dia-acted',`data-u="${esc(u)}"`)}</span></div>`}
+
+/* ---------- Tagebuch als druckbaren Bogen ---------- */
+function diaryPrint(){const td=todayStr(),de=LANG==='de',wk=Array.from({length:7},(_,i)=>addDays(td,i-6)),urges=S.settings.urges,emo=L('diaryEmo');
+ const cell=v=>v===undefined||v===null||v===''?'–':v;
+ const rows=[[de?'Stimmung (1–5)':'Mood (1–5)',x=>cell((S.checkins[x]||{}).mood)],[de?'Energie':'Energy',x=>cell((S.checkins[x]||{}).energy)],[de?'Schlaf':'Sleep',x=>cell((S.diary[x]||{}).sleep)],
+  ...DIARY_KEYS.map((k,i)=>[emo[i],x=>cell(((S.diary[x]||{}).emo||{})[k])]),
+  ...urges.map(u=>[u,x=>{const dx=S.diary[x]||{},v=(dx.urge||{})[u],a=(dx.acted||{})[u];return cell(v)+(a?(a==='y'?' · '+(de?'gehandelt':'acted'):' · '+(de?'nicht gehandelt':'not acted')):'')}]),
+  [de?'Skills (Anzahl)':'Skills (count)',x=>Object.keys(S.skillLog[x]||{}).length||'–']];
+ const html=`<h2>${de?'Tagebuch – 7 Tage':'Diary – 7 days'}</h2><p>${fmtDate(wk[0])} – ${fmtDate(wk[6])}</p><table><thead><tr><th></th>${wk.map(x=>`<th>${new Date(x+'T12:00').toLocaleDateString(loc(),{weekday:'short',day:'numeric'})}</th>`).join('')}</tr></thead><tbody>${rows.map(([l,f])=>`<tr><td>${esc(l)}</td>${wk.map(x=>`<td>${esc(String(f(x)))}</td>`).join('')}</tr>`).join('')}</tbody></table><p class="small">${de?'Notizen:':'Notes:'}</p>${wk.map(x=>(S.diary[x]||{}).note?`<p class="small"><b>${fmtDate(x)}:</b> ${esc(S.diary[x].note)}</p>`:'').join('')}`;
+ document.getElementById('printArea').innerHTML=html;window.print()}
+
 /* ---------- capture: extra fields (due / remind) ---------- */
 function capExtra(){const f=$('#capture');if(!f||$('#capMore'))return;
  f.insertAdjacentHTML('beforeend',`<button type="button" class="btn ghost sm" id="capToggle" aria-expanded="false" aria-controls="capMore">⏰ ${TX('Fällig / Erinnern','Due / remind')}</button>`);
@@ -1246,7 +1361,7 @@ const ACT={
  'f-break':()=>{S.focus={taskId:null,title:TX('Pause','Break'),cue:'',endsAt:Date.now()+3e5,total:3e5,startedAt:Date.now(),finished:false};commit()},
  'f-done':e=>{const f=S.focus,t=f&&f.taskId&&task(f.taskId);if(t){const m=Math.max(1,Math.round((Date.now()-f.startedAt)/6e4));t.actual=(t.actual||0)+m;S.focus=null;completeTask(t,e.target)}else{S.focus=null;commit()}},
  smod:d=>{ui.skillMod=d.v;render()},
- 'skill-use':d=>{const l=S.skillLog[todayStr()]||(S.skillLog[todayStr()]={});l[d.id]=l[d.id]===+d.v?undefined:+d.v;if(l[d.id]===undefined)delete l[d.id];ui.openSkills.add(d.id);commit();if(l[d.id])toast(TX('Notiert – das ist Skill-Übung. 🌿','Logged — that’s skill practice. 🌿'))},
+ 'skill-use':d=>{const l=S.skillLog[todayStr()]||(S.skillLog[todayStr()]={});l[d.id]=l[d.id]===+d.v?undefined:+d.v;if(l[d.id]===undefined)delete l[d.id];ui.openSkills.add(d.id);if(l[d.id])learnFrom(d.id,+d.v);commit();if(l[d.id])toast(TX('Notiert – das ist Skill-Übung. 🌿','Logged — that’s skill practice. 🌿'))},
  'dia-set':d=>{const x=dia(todayStr())[d.g];x[d.k]=x[d.k]===+d.v?undefined:+d.v;if(x[d.k]===undefined)delete x[d.k];commit()},
  'dia-sleep':d=>{const x=dia(todayStr());x.sleep=x.sleep===d.v?'':d.v;commit()},
  copyweek:()=>{const t=weekText();(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast(TX('Kopiert – einfach einfügen.','Copied — paste it into a message or notes.'))).catch(()=>setDialog(`<h2>${TX('Wochenzusammenfassung','Week summary')}</h2><textarea rows="14" style="width:100%" readonly>${esc(t)}</textarea><div class="row end"><button class="btn primary" data-a="close">${TX('Schließen','Close')}</button></div>`))},
@@ -1260,6 +1375,10 @@ const ACT={
  'emo-save':()=>{readEmo();const E=ui.emo;S.emotionLog.push({id:uid(),ts:Date.now(),emotionIdx:E.emotionIdx??0,i0:E.i0,i1:E.i1,urge:E.urge,facts:E.facts,story:E.story,fit:E.fit});closeDialog();commit();toast(TX('Gespeichert. Es zu benennen nimmt ihm schon etwas Kraft.','Saved. Naming it already takes some of its power.'))},
  'open-skill':d=>{closeDialog();ui.view='skills';ui.skillMod='all';ui.skillQ='';ui.openSkills.add(d.v);render();setTimeout(()=>{const e=$(`[data-sid="${d.v}"]`);e&&e.scrollIntoView({block:'center'})},30)},
  'snd-test':d=>sndTest(d.k),
+ 'dia-acted':d=>{const x=dia(todayStr());x.acted=x.acted||{};x.acted[d.u]=x.acted[d.u]===d.v?undefined:d.v;commit()},
+ 'print-diary':()=>diaryPrint(),
+ 'pin-set':()=>pinSet(),'pin-clear':()=>pinClear(),
+ 'learn-reset':()=>{S.learn={};S.qlog=[];commit();toast(TX('Gelernte Vorschläge zurückgesetzt.','Learned suggestions reset.'))},
  'set-lang':d=>setLang(d.v),
  'set-theme':d=>{S.settings.theme=d.v;save();render()},
  mail:()=>mailToday(),
@@ -1271,6 +1390,7 @@ document.addEventListener('click',e=>{const g=e.target.closest('[data-guide]');i
 
 document.addEventListener('click',e=>{const el=e.target.closest('.pill,.btn,.check,.ib,.navb,.tb,.mood button,.gr,.kitgrid button');if(!el||el.disabled)return;if(S.settings.sound){try{SOUNDS.wood.play(S.settings.volume*0.35)}catch(x){}}});
 const FORMS={
+ act:f=>{(S.actlog=S.actlog||[]).push({ts:Date.now(),act:f.act.value,b:+f.b.value,a:+f.a.value});commit();toast(TX('Gespeichert. Gut, dass du hingeschaut hast.','Saved. Good that you looked.'))},
  therapy:f=>{const d=f.d.value,t=f.t.value;if(!d||!t)return;S.therapy=S.therapy||[];S.therapy.push({id:uid(),when:d+'T'+t,note:f.n.value.trim()});commit();toast(TX('Termin gespeichert. 🗓','Appointment saved. 🗓'))},
  capture:f=>{const i=$('#capIn'),dueI=$('#capDue'),remI=$('#capRemind');const rem=remI?remI.value:'';let due=dueI?dueI.value:'';if(!due&&rem)due=rem.slice(0,10);
   if(addTask(i.value,{due,remind:rem})){i.value='';if(dueI)dueI.value='';if(remI)remI.value='';commit();toast(TX('Erfasst. Sicher im Eingang.','Captured. It’s safe in your inbox.'))}},
@@ -1319,6 +1439,9 @@ function render(){applyTheme();document.documentElement.lang=LANG;
 
 /* ---------- init ---------- */
 capExtra();
+if(S.settings.pinHash)showLock();
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(!document.getElementById('printArea'))document.body.insertAdjacentHTML('beforeend','<div id="printArea" aria-hidden="true"></div>');
 document.documentElement.lang=LANG;
 applyTheme();
 render();
