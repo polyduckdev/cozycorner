@@ -697,7 +697,7 @@ function play(kind){if(!S||!S.settings.sound)return;const name=S.settings.snd[ki
 
 /* ---------- state ---------- */
 const KEY='cozy-focus-v1';
-const defaults=()=>({tasks:[],projects:[],checkins:{},basics:{},reviews:{},skillLog:{},diary:{},emotionLog:[],focusLog:[],safety:'',focus:null,lastReview:null,lastExport:null,onboarded:false,
+const defaults=()=>({tasks:[],projects:[],checkins:{},basics:{},reviews:{},skillLog:{},diary:{},emotionLog:[],focusLog:[],safety:'',focus:null,lastReview:null,lastExport:null,onboarded:false,therapy:[],
  settings:{theme:'cozy',lang:'de',large:false,reduceMotion:false,sound:true,volume:0.5,snd:{done:'pop',timer:'bowl'},focusMins:15,notif:false,mail:'',
   basics:['Wasser trinken','Etwas essen','Frische Luft oder dehnen','Medikamente / Vitamine (wie verschrieben)','Waschen / anziehen','Einem Menschen schreiben'],
   urges:['Drang, mich zurückzuziehen / zu vermeiden','Drang, impulsiv zu handeln','Drang, mir selbst weh zu tun'],
@@ -739,6 +739,7 @@ function completeTask(t,srcEl){
 
 /* ---------- reminders (in-app + optional browser notification) ---------- */
 function checkReminders(){const now=Date.now();let fired=false;const td=todayStr();
+ (S.therapy||[]).forEach(x=>{const w=new Date(x.when).getTime();[[864e5,'d1',TX('Morgen Therapietermin','Therapy appointment tomorrow')],[72e5,'h2',TX('Therapietermin in 2 Stunden','Therapy appointment in 2 hours')]].forEach(([before,flag,label])=>{if(!x[flag]&&now>=w-before&&now<w){x[flag]=true;fired=true;const txt=`${label}${x.note?' · '+x.note:''}`;toast('🗓 '+txt);if(S.settings.notif&&'Notification' in window&&Notification.permission==='granted'){try{new Notification('Cozy Focus',{body:txt})}catch(e){}}}})});
  S.tasks.forEach(t=>{if(t.status!=='done'&&t.due===td&&t.dueNotified!==td){t.dueNotified=td;fired=true;toast(`📅 ${TX('Heute fällig','Due today')}: ${t.title}`);
   if(S.settings.notif&&'Notification' in window&&Notification.permission==='granted'){try{new Notification('Cozy Focus',{body:`${TX('Heute fällig','Due today')}: ${t.title}`})}catch(e){}}}});
  S.tasks.forEach(t=>{if(t.remind&&!t.reminded&&t.status!=='done'&&new Date(t.remind).getTime()<=now){t.reminded=true;fired=true;toast(`⏰ ${t.title}`);
@@ -787,6 +788,9 @@ function viewToday(){
  const plan=S.tasks.filter(isPlanned).sort((a,b)=>(a.today<b.today?-1:1)||a.created-b.created),done=doneOn(td);
  const mins=plan.reduce((s,t)=>s+(t.mins||0),0),un=plan.filter(t=>!t.mins).length;
  let out='';
+ const now=Date.now(),th=(S.therapy||[]).slice().sort((a,b)=>a.when<b.when?-1:1),nextTh=th.filter(x=>new Date(x.when).getTime()>=now-36e5);
+ out+=card(TX('Therapietermine 🗓','Therapy appointments 🗓'),`${nextTh.length?`<ul class="tasks">${nextTh.map(x=>{const d=new Date(x.when);return`<li class="task"><span class="tbody"><span class="ttitle">${d.toLocaleString(loc(),{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</span>${x.note?`<span class="cue">${esc(x.note)}</span>`:''}</span><span class="tact"><button class="btn sm ghost" data-a="th-del" data-id="${x.id}">✕</button></span></li>`}).join('')}</ul>`:`<p class="empty">${TX('Noch kein Termin eingetragen.','No appointment entered yet.')}</p>`}
+ <form data-form="therapy" class="dform" style="margin-top:10px"><div class="grid2"><label>${TX('Datum','Date')}<input type="date" name="d" required></label><label>${TX('Uhrzeit','Time')}<input type="time" name="t" required></label></div><label>${TX('Notiz (optional, z. B. Praxis, Thema)','Note (optional, e.g. clinic, topic)')}<input name="n" maxlength="80"></label><div class="row end"><button class="btn primary">${TX('Termin speichern','Save appointment')}</button></div></form>`,'sage');
  if(!S.onboarded)out+=card(L('onbTitle'),`<p>${L('onbBody')}</p><ol>${L('onbSteps').map(x=>`<li>${x}</li>`).join('')}</ol><div class="row"><button class="btn primary" data-a="onboard">${L('gotIt')}</button><button class="btn" data-a="examples">${L('addExamples')}</button></div>`,'soft');
  const mood=L('mood');
  out+=card(L('moodQ'),`<div class="mood" role="group" aria-label="${L('moodQ')}">${[1,2,3,4,5].map(n=>`<button data-a="mood" data-v="${n}" class="${ci.mood===n?'on':''}" aria-pressed="${ci.mood===n}"><span aria-hidden="true">${['😞','😕','😐','🙂','😄'][n-1]}</span><span>${mood[n-1]}</span></button>`).join('')}</div>
@@ -897,9 +901,21 @@ function joyInsight(){const withJ=[],without=[];Object.keys(S.checkins).forEach(
 const NL={de:{today:'Heute',week:'Woche',inbox:'Eingang',next:'Als Nächstes',projects:'Projekte',later:'Später',skills:'Werkzeuge',diary:'Tagebuch',reflect:'Rückblick',guide:'Anleitung',settings:'Einstellungen'},
  en:{today:'Today',week:'Week',inbox:'Inbox',next:'Next',projects:'Projects',later:'Later',skills:'Skills',diary:'Diary',reflect:'Reflect',guide:'Guide',settings:'Settings'}};
 const nl=k=>NL[LANG][k]||k;
+const GUIDE_START={de:{t:'Schnellstart',d:'In fünf Schritten startklar. Du musst nichts perfekt machen.',f:[
+  ['Gedanke festhalten','Oben das Feld „Was fällt dir ein?“ antippen (oder „/“ auf der Tastatur), tippen, Enter. Das landet im Eingang.'],
+  ['Eingang sortieren','Tab „Eingang“ → „Sortieren (geführt)“. Pro Eintrag eine Entscheidung wählen.'],
+  ['Heute planen','Tab „Heute“: Stimmung und Energie antippen. Dann bis zu 2–5 Aufgaben mit ☀ auf heute setzen.'],
+  ['Anfangen','Bei einer Aufgabe auf ▶ tippen, der Fokus-Timer läuft. Danach „Fertig“ oder „Stopp“.'],
+  ['Hilfe, wenn es schwer ist','Tab „Werkzeuge“ → „Kit für schwere Momente“. Telefon-Hilfe steht unten und oben rechts (☎).']]},
+ en:{t:'Quick start',d:'Ready in five steps. Nothing has to be perfect.',f:[
+  ['Catch a thought','Tap the “What’s on your mind?” field at the top (or press “/”), type, press Enter. It lands in the inbox.'],
+  ['Sort the inbox','Tab “Inbox” → “Start sorting (guided)”. Pick one decision per item.'],
+  ['Plan today','Tab “Today”: tap mood and energy. Then set 2–5 tasks to today with ☀.'],
+  ['Start','Tap ▶ on a task; the focus timer runs. Then “Done” or “Stop”.'],
+  ['Help when it is hard','Tab “Skills” → “Rough moment kit”. Phone help is at the bottom and top right (☎).']]}};
 const GUIDE={
 de:[
- {t:'Heute',d:'Deine Startseite. Hier entscheidest du, was heute reicht.',f:[
+ {t:'Heute',d:'Deine Startseite (Tab „Heute“, auf dem Handy ganz links unten). Hier entscheidest du, was heute reicht.',f:[
   ['Stimmung','Tippe ein Gesicht (1–5). Nochmal tippen löscht den Eintrag. Bei niedriger Stimmung bekommst du sanftere Vorschläge.'],
   ['Energie','Niedrig, mittel oder hoch. Sie bestimmt, wie viele Aufgaben in den Heute-Plan passen (2 / 3 / 5) und welche Vorschläge erscheinen.'],
   ['Notiz zum Check-in','Ein kurzer Satz, wie es dir geht. Wird automatisch gespeichert.'],
@@ -916,7 +932,7 @@ de:[
   ['Heute und die nächsten 7 Tage','Jeder Tag zeigt seine Aufgaben mit Fälligkeit. Heute zusätzlich deine Tagesplan-Aufgaben.'],
   ['Beginnt später','Aufgaben mit Startdatum. Sie sind verborgen, bis das Datum erreicht ist.'],
   ['Erledigen','Den runden Haken antippen. Wiederkehrende Aufgaben werden automatisch für den nächsten Termin neu angelegt.']]},
- {t:'Eingang',d:'Alles, was dir einfällt, landet hier, bevor du es sortierst.',f:[
+ {t:'Eingang',d:'Tab „Eingang“. Alles, was dir einfällt, landet hier, bevor du es sortierst.',f:[
   ['Schnellerfassung','Das Feld oben. Enter oder Plus speichert die Aufgabe im Eingang. Taste „/“ springt dorthin.'],
   ['Sortier-Assistent','Geht die Einträge einzeln durch: Titel prüfen, Energie, Zeit, Ort, Projekt und Wartet-auf setzen.'],
   ['Entscheidung','Erledigt (wenn unter 2 Minuten), Nächste Aktion, Projekt (aus einer Aufgabe wird ein Projekt), Warten auf, Vielleicht später, Verwerfen oder Überspringen.'],
@@ -959,7 +975,7 @@ de:[
   ['Zuletzt erledigt','Die letzten zwölf erledigten Aufgaben.']]},
  {t:'Fokus-Timer',d:'Eine Sitzung mit einer Aufgabe, ohne Druck.',f:[
   ['Starten','Das Dreieck ▶ bei einer Aufgabe startet den Timer. Die Länge kommt aus den Einstellungen; bei niedriger Energie sind es 5 Minuten.'],
-  ['Anzeige','Restzeit oben, im Tab-Titel und als Fortschrittsbalken. Gelegentlich ein kleiner Hinweis.'],
+  ['Anzeige','Restzeit oben im Fokus-Balken, im Tab-Titel und als Fortschrittsbalken.'],
   ['+ 5 Min','Verlängert die laufende Sitzung.'],
   ['Pause','Startet eine 5-Minuten-Pause.'],
   ['Ende','Ein sanfter Ton. Danach bewertest du, wie fokussiert du warst (Wenig / Mittel / Viel). „Fertig“ hakt die Aufgabe ab.'],
@@ -972,7 +988,7 @@ de:[
   ['Ein / Aus','Schaltet alle Töne ab oder ein.'],
   ['Lautstärke','Regler für alle Töne.'],
   ['Klang pro Ereignis','Getrennt wählbar für „Aufgabe erledigt“ und „Timer-Ende“. Mit „▶ Hören“ testest du jeden Klang.']]},
- {t:'Einstellungen',d:'Alles lässt sich hier anpassen.',f:[
+ {t:'Einstellungen',d:'Auf dem Computer links unten, auf dem Handy unter „Mehr“. Alles lässt sich hier anpassen.',f:[
   ['Sprache','Deutsch oder English. Die Anleitung wechselt mit.'],
   ['Design','Cozy (hell), Cozy Nacht oder dem Gerät folgen.'],
   ['Anzeige','Größere Schrift und weniger Bewegung (für Empfindlichkeit gegenüber Animationen).'],
@@ -986,7 +1002,7 @@ de:[
   ['Sprache wechseln','Oben rechts der Schalter DE / EN.']]}
 ],
 en:[
- {t:'Today',d:'Your home base. Decide here what is enough for today.',f:[
+ {t:'Today',d:'Your home base (Today tab; on a phone it is the far-left bottom tab). Decide here what is enough for today.',f:[
   ['Mood','Tap a face (1–5). Tap again to clear it. Low mood gets gentler suggestions.'],
   ['Energy','Low, medium or high. It sets how many tasks fit today’s plan (2 / 3 / 5) and which suggestions appear.'],
   ['Check-in note','One short line about how you are. Saved automatically.'],
@@ -1046,7 +1062,7 @@ en:[
   ['Recently done','The last twelve finished tasks.']]},
  {t:'Focus timer',d:'One session with one task, without pressure.',f:[
   ['Start','The ▶ on a task starts the timer. Length comes from Settings; with low energy it is 5 minutes.'],
-  ['Display','Time left at the top, in the tab title and as a progress bar.'],
+  ['Display','Time left in the focus bar at the top, in the tab title and as a progress bar.'],
   ['+ 5 min','Extends the running session.'],
   ['Break','Starts a 5-minute break.'],
   ['End','A soft tone. Then rate how focused you were (little / some / lots). “Done” ticks the task.'],
@@ -1059,7 +1075,7 @@ en:[
   ['On / off','Turns all sounds on or off.'],
   ['Volume','Slider for all sounds.'],
   ['Sound per event','Choose separately for “task done” and “timer ends”. “▶ Listen” previews each sound.']]},
- {t:'Settings',d:'Adjust everything here.',f:[
+ {t:'Settings',d:'On a computer: bottom left of the sidebar. On a phone: under “More”. Adjust everything here.',f:[
   ['Language','Deutsch or English. The guide follows.'],
   ['Design','Cozy (light), Cozy night or follow the device.'],
   ['Display','Larger text and less motion (for sensitivity to animation).'],
@@ -1099,8 +1115,8 @@ function viewSettings(){const s=S.settings,de=LANG==='de';
 
 /* guide view */
 function viewGuide(){const de=LANG==='de';
- const secs=GUIDE[LANG].map((s,i)=>`<section class="card guide-sec" id="g${i+1}"><h2><span class="gnum">${i+1}</span> ${esc(s.t)}</h2><p class="muted small">${esc(s.d)}</p><dl class="gl">${s.f.map(([n,x],j)=>`<dt><span class="gsub">${i+1}.${j+1}</span> ${esc(n)}</dt><dd>${esc(x)}</dd>`).join('')}</dl></section>`).join('');
- const toc=`<nav class="card toc" aria-label="${de?'Inhalt':'Contents'}"><b>${de?'Inhalt':'Contents'}</b><ol>${GUIDE[LANG].map((s,i)=>`<li><a href="#g${i+1}" data-guide="${i+1}">${esc(s.t)}</a></li>`).join('')}</ol></nav>`;
+ const ALL=[GUIDE_START[LANG],...GUIDE[LANG]];const secs=ALL.map((s,i)=>`<section class="card guide-sec" id="g${i+1}"><h2><span class="gnum">${i+1}</span> ${esc(s.t)}</h2><p class="muted small">${esc(s.d)}</p><dl class="gl">${s.f.map(([n,x],j)=>`<dt><span class="gsub">${i+1}.${j+1}</span> ${esc(n)}</dt><dd>${esc(x)}</dd>`).join('')}</dl></section>`).join('');
+ const toc=`<nav class="card toc" aria-label="${de?'Inhalt':'Contents'}"><b>${de?'Inhalt':'Contents'}</b><ol>${ALL.map((s,i)=>`<li><a href="#g${i+1}" data-guide="${i+1}">${esc(s.t)}</a></li>`).join('')}</ol></nav>`;
  return card(de?'Anleitung 📖':'Guide 📖',`<p>${de?'Jeder Bereich und jede Funktion, nummeriert. Die Nummern (z. B. 3.2) helfen beim Nachschlagen. Das ist ein Selbsthilfe-Werkzeug, keine Therapie.':'Every area and every function, numbered. The numbers (e.g. 3.2) help you look things up. This is a self-help tool, not therapy.'}</p>`,'soft')+toc+secs}
 
 const VIEWS2={today:viewToday,week:viewWeek,inbox:viewInbox,next:viewNext,projects:viewProjects,later:viewLater,skills:viewSkills,diary:viewDiary,reflect:viewReflect,guide:viewGuide,settings:viewSettings};
@@ -1178,6 +1194,7 @@ function setLang(v){S.settings.lang=v;LANG=v;document.documentElement.lang=v;sav
 function sndTest(k){try{SOUNDS[S.settings.snd[k]].play(S.settings.volume)}catch(e){}}
 const ACT={
  nav:d=>{ui.view=d.v;ui.process=false;closeDialog();render();scrollTo(0,0)},
+ 'th-del':d=>{S.therapy=(S.therapy||[]).filter(x=>x.id!==d.id);commit()},
  more:()=>{const items=[...NAV.map(([k])=>[k,nl(k)]),['settings',nl('settings')]].filter(([k])=>!TABS.some(([t])=>t===k));setDialog(`<h2>${TX('Mehr','More')}</h2><div class="moregrid">${items.map(([k,l])=>`<button class="btn" data-a="${k==='settings'?'settings':'nav'}" data-v="${k}">${esc(l)}</button>`).join('')}</div><div class="row end" style="margin-top:12px"><button class="btn" data-a="close">${TX('Schließen','Close')}</button></div>`)},
  fab:()=>{const i=$('#capIn');i.focus();i.scrollIntoView({block:'center'})},
  lang:()=>setLang(LANG==='de'?'en':'de'),
@@ -1254,6 +1271,7 @@ document.addEventListener('click',e=>{const g=e.target.closest('[data-guide]');i
 
 document.addEventListener('click',e=>{const el=e.target.closest('.pill,.btn,.check,.ib,.navb,.tb,.mood button,.gr,.kitgrid button');if(!el||el.disabled)return;if(S.settings.sound){try{SOUNDS.wood.play(S.settings.volume*0.35)}catch(x){}}});
 const FORMS={
+ therapy:f=>{const d=f.d.value,t=f.t.value;if(!d||!t)return;S.therapy=S.therapy||[];S.therapy.push({id:uid(),when:d+'T'+t,note:f.n.value.trim()});commit();toast(TX('Termin gespeichert. 🗓','Appointment saved. 🗓'))},
  capture:f=>{const i=$('#capIn'),dueI=$('#capDue'),remI=$('#capRemind');const rem=remI?remI.value:'';let due=dueI?dueI.value:'';if(!due&&rem)due=rem.slice(0,10);
   if(addTask(i.value,{due,remind:rem})){i.value='';if(dueI)dueI.value='';if(remI)remI.value='';commit();toast(TX('Erfasst. Sicher im Eingang.','Captured. It’s safe in your inbox.'))}},
  addnext:f=>{const v=f.t.value;if(addTask(v,{status:'next',context:ui.ctx!=='all'?ui.ctx:''}))commit()},
