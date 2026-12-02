@@ -813,7 +813,7 @@ function viewToday(){
  const mins=plan.reduce((s,t)=>s+(t.mins||0),0),un=plan.filter(t=>!t.mins).length;
  let out='';
  const now=Date.now(),th=(S.therapy||[]).slice().sort((a,b)=>a.when<b.when?-1:1),nextTh=th.filter(x=>new Date(x.when).getTime()>=now-36e5);
- out+=card(TX('Therapietermine 🗓','Therapy appointments 🗓'),`${nextTh.length?`<ul class="tasks">${nextTh.map(x=>{const d=new Date(x.when);return`<li class="task"><span class="tbody"><span class="ttitle">${d.toLocaleString(loc(),{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</span>${x.note?`<span class="cue">${esc(x.note)}</span>`:''}</span><span class="tact"><button class="btn sm ghost" data-a="th-del" data-id="${x.id}">✕</button></span></li>`}).join('')}</ul>`:`<p class="empty">${TX('Noch kein Termin eingetragen.','No appointment entered yet.')}</p>`}
+ out+=card(TX('Therapietermine 🗓','Therapy appointments 🗓'),`${nextTh.length?`<ul class="tasks">${nextTh.map(x=>{const d=new Date(x.when);return`<li class="task"><span class="tbody"><span class="ttitle">${d.toLocaleString(loc(),{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</span>${x.note?`<span class="cue">${esc(x.note)}</span>`:''}</span><span class="tact"><button class="btn sm ghost" data-a="ics-th" data-id="${x.id}" aria-label="${TX('Im Kalender speichern','Save to calendar')}">📅</button><button class="btn sm ghost" data-a="th-del" data-id="${x.id}">✕</button></span></li>`}).join('')}</ul>`:`<p class="empty">${TX('Noch kein Termin eingetragen.','No appointment entered yet.')}</p>`}
  <form data-form="therapy" class="dform" style="margin-top:10px"><div class="grid2"><label>${TX('Datum','Date')}<input type="date" name="d" required></label><label>${TX('Uhrzeit','Time')}<input type="time" name="t" required></label></div><label>${TX('Notiz (optional, z. B. Praxis, Thema)','Note (optional, e.g. clinic, topic)')}<input name="n" maxlength="80"></label><div class="row end"><button class="btn primary">${TX('Termin speichern','Save appointment')}</button></div></form>`,'sage');
  out+=actCard();
  if(!S.onboarded)out+=card(L('onbTitle'),`<p>${L('onbBody')}</p><ol>${L('onbSteps').map(x=>`<li>${x}</li>`).join('')}</ol><div class="row"><button class="btn primary" data-a="onboard">${L('gotIt')}</button><button class="btn" data-a="examples">${L('addExamples')}</button></div>`,'soft');
@@ -1136,6 +1136,7 @@ function viewSettings(){const s=S.settings,de=LANG==='de';
  <label class="set-field">${de?'Trost-Liste':'Comfort list'}<textarea data-list="comfort" rows="3">${esc(s.comfort.join('\n'))}</textarea></label>`)+
  card(de?'Als App auf dem Gerät 📲':'Install as app 📲',`<p class="small">${de?'<b>iPhone/iPad:</b> In Safari unten auf Teilen → „Zum Home-Bildschirm“. <b>Android/PC:</b> im Browser-Menü „App installieren“. Danach startet Cozy Focus im Vollbild und funktioniert auch offline.':'<b>iPhone/iPad:</b> In Safari tap Share → “Add to Home Screen”. <b>Android/PC:</b> “Install app” in the browser menu. Then it opens full screen and works offline.'}</p>`,'soft')+
  card(de?'Sperre & Erinnerungen 🔒':'Lock & reminders 🔒',`<label class="set-field">${de?'Täglicher Check-in um (leer = aus)':'Daily check-in at (empty = off)'}<input type="time" data-set="checkinAt" value="${esc(S.settings.checkinAt||'')}"></label><p class="small muted">${de?'Erinnert nur, wenn du heute noch keine Stimmung eingetragen hast.':'Only reminds if you have not logged a mood today.'}</p>
+ <p class="small">${de?'<b>Zuverlässiger mit dem Wecker:</b> Die Browser-Erinnerung kommt nur, wenn die App offen ist. Der Kalender-Wecker klingelt dagegen auch, wenn die App zu ist.':'<b>More reliable with an alarm:</b> the browser reminder only works while the app is open. A calendar alarm rings even when the app is closed.'}</p><button class="btn sm" data-a="ics-checkin" ${S.settings.checkinAt?'':'disabled'}>📅 ${de?'Als täglichen Kalender-Wecker speichern':'Save as daily calendar alarm'}</button>
  ${S.settings.pinHash?`<label class="set-field">${de?'Aktuelle PIN':'Current PIN'}<input id="pinOld" type="password" inputmode="numeric" maxlength="4"></label>`:''}
  <label class="set-field">${de?'Neue PIN (4 Ziffern)':'New PIN (4 digits)'}<input id="pinNew" type="password" inputmode="numeric" maxlength="4"></label>
  <div class="row"><button class="btn sm" data-a="pin-set">${de?'PIN speichern':'Save PIN'}</button>${S.settings.pinHash?`<button class="btn sm danger" data-a="pin-clear">${de?'PIN entfernen':'Remove PIN'}</button>`:''}</div>
@@ -1294,6 +1295,21 @@ function diaryPrint(){const td=todayStr(),de=LANG==='de',wk=Array.from({length:7
  const html=`<h2>${de?'Tagebuch – 7 Tage':'Diary – 7 days'}</h2><p>${fmtDate(wk[0])} – ${fmtDate(wk[6])}</p><table><thead><tr><th></th>${wk.map(x=>`<th>${new Date(x+'T12:00').toLocaleDateString(loc(),{weekday:'short',day:'numeric'})}</th>`).join('')}</tr></thead><tbody>${rows.map(([l,f])=>`<tr><td>${esc(l)}</td>${wk.map(x=>`<td>${esc(String(f(x)))}</td>`).join('')}</tr>`).join('')}</tbody></table><p class="small">${de?'Notizen:':'Notes:'}</p>${wk.map(x=>(S.diary[x]||{}).note?`<p class="small"><b>${fmtDate(x)}:</b> ${esc(S.diary[x].note)}</p>`:'').join('')}`;
  document.getElementById('printArea').innerHTML=html;window.print()}
 
+/* ---------- Kalender-Erinnerung (.ics): Wecker funktioniert auch bei geschlossener App ---------- */
+function icsDownload(name,text){const b=new Blob([text],{type:'text/calendar;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
+const icsEsc=s=>String(s).replace(/[,;\\]/g,m=>'\\'+m).replace(/\n/g,'\\n');
+const icsStamp=d=>d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'T'+pad(d.getHours())+pad(d.getMinutes())+'00';
+function icsWrap(lines){return lines.join('\r\n')+'\r\n'}
+function checkinIcs(){const [h,m]=(S.settings.checkinAt||'20:00').split(':');const st=new Date();st.setDate(st.getDate()+1);st.setHours(+h,+m,0,0);const de=LANG==='de';
+ return icsWrap(['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Cozy Focus//DE','CALSCALE:GREGORIAN','BEGIN:VEVENT','UID:checkin-'+uid()+'@cozy-focus','DTSTAMP:'+icsStamp(new Date()),'DTSTART:'+icsStamp(st),'DURATION:PT5M','RRULE:FREQ=DAILY',
+  'SUMMARY:'+icsEsc(de?'☕ Cozy Focus Check-in':'☕ Cozy Focus check-in'),'DESCRIPTION:'+icsEsc(de?'Wie geht es dir gerade? Stimmung und Energie eintragen.':'How are you right now? Log mood and energy.'),
+  'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsEsc(de?'Check-in: Stimmung eintragen':'Check-in: log your mood'),'TRIGGER:-PT0M','END:VALARM','END:VEVENT','END:VCALENDAR'])}
+function therapyIcs(x){const st=new Date(x.when),de=LANG==='de';
+ return icsWrap(['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Cozy Focus//DE','CALSCALE:GREGORIAN','BEGIN:VEVENT','UID:th-'+x.id+'@cozy-focus','DTSTAMP:'+icsStamp(new Date()),'DTSTART:'+icsStamp(st),'DURATION:PT1H',
+  'SUMMARY:'+icsEsc(de?'Therapietermin':'Therapy appointment'),'DESCRIPTION:'+icsEsc(x.note||''),
+  'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsEsc(de?'Therapietermin morgen':'Therapy appointment tomorrow'),'TRIGGER:-P1D','END:VALARM',
+  'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsEsc(de?'Therapietermin in 2 Stunden':'Therapy appointment in 2 hours'),'TRIGGER:-PT2H','END:VALARM','END:VEVENT','END:VCALENDAR'])}
+
 /* ---------- capture: extra fields (due / remind) ---------- */
 function capExtra(){const f=$('#capture');if(!f||$('#capMore'))return;
  f.insertAdjacentHTML('beforeend',`<button type="button" class="btn ghost sm" id="capToggle" aria-expanded="false" aria-controls="capMore">⏰ ${TX('Fällig / Erinnern','Due / remind')}</button>`);
@@ -1377,6 +1393,8 @@ const ACT={
  'snd-test':d=>sndTest(d.k),
  'dia-acted':d=>{const x=dia(todayStr());x.acted=x.acted||{};x.acted[d.u]=x.acted[d.u]===d.v?undefined:d.v;commit()},
  'print-diary':()=>diaryPrint(),
+ 'ics-checkin':()=>icsDownload('cozy-focus-checkin.ics',checkinIcs()),
+ 'ics-th':d=>{const x=(S.therapy||[]).find(t=>t.id===d.id);if(x)icsDownload('therapietermin.ics',therapyIcs(x))},
  'pin-set':()=>pinSet(),'pin-clear':()=>pinClear(),
  'learn-reset':()=>{S.learn={};S.qlog=[];commit();toast(TX('Gelernte Vorschläge zurückgesetzt.','Learned suggestions reset.'))},
  'set-lang':d=>setLang(d.v),
