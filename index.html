@@ -320,6 +320,10 @@ img,svg,table{max-width:100%}
  .btn.sm{min-height:40px}
 }
 @media (max-width:719px){ .foot button,.foot a{min-height:44px;display:inline-flex;align-items:center} }
+.thadd{margin-top:10px}
+.thadd>summary{list-style:none;display:inline-flex;align-items:center;cursor:pointer}
+.thadd>summary::-webkit-details-marker{display:none}
+.thadd[open]>summary{opacity:.7}
 
 </style>
 </head>
@@ -776,7 +780,7 @@ const defaults=()=>({tasks:[],projects:[],checkins:{},basics:{},reviews:{},skill
   joy:['Warme Dusche oder Bad','Lieblingslied, wirklich hinhören','Tee oder Kakao, langsam','Kurzer Spaziergang draußen','Einer Freundin etwas Nettes schreiben','20 Min. eines Spiels, das ich mag','Kuschelige Decke + Lieblingsserie','Zeichnen / Kritzeln / etwas machen'],
   comfort:['Warmes Getränk','Weiche Decke','Lieblings-Playlist','Handcreme / ein guter Duft','Ein Haustier oder Kuscheltier','Fotos schöner Momente anschauen']}});
 const DEFAULT_LISTS={de:{basics:defaults().settings.basics,urges:defaults().settings.urges,joy:defaults().settings.joy,comfort:defaults().settings.comfort}};
-function load(){try{const r=localStorage.getItem(KEY);if(r){const o=JSON.parse(r),d=defaults();const s=Object.assign(d,o);s.settings=Object.assign(d.settings,o.settings||{});s.settings.snd=Object.assign({done:'pop',timer:'bowl'},(o.settings||{}).snd||{});return s}}catch(e){}return defaults()}
+function load(){try{const r=localStorage.getItem(KEY);if(r){const o=JSON.parse(r),d=defaults();const s=Object.assign(d,o);s.settings=Object.assign(d.settings,o.settings||{});s.settings.snd=Object.assign({done:'pop',timer:'bowl',tap:'tick',remind:'harp'},(o.settings||{}).snd||{});return s}}catch(e){}return defaults()}
 let S=load(),saveFailed=false;
 LANG=(S.settings.lang==='en')?'en':'de';
 const ui={view:'today',process:false,wiz:{},ctx:'all',en:'all',edit:null,kit:null,emo:null,gr:new Set(),openSkills:new Set(),skillMod:'all',skillQ:'',breath:null,more:false,capOpen:false};
@@ -862,7 +866,7 @@ function viewToday(){
  let out='';
  const now=Date.now(),th=(S.therapy||[]).slice().sort((a,b)=>a.when<b.when?-1:1),nextTh=th.filter(x=>new Date(x.when).getTime()>=now-36e5);
  out+=card(TX('Therapietermine 🗓','Therapy appointments 🗓'),`${nextTh.length?`<ul class="tasks">${nextTh.map(x=>{const d=new Date(x.when);return`<li class="task"><span class="tbody"><span class="ttitle">${d.toLocaleString(loc(),{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</span>${x.note?`<span class="cue">${esc(x.note)}</span>`:''}</span><span class="tact"><button class="btn sm ghost" data-a="ics-th" data-id="${x.id}" aria-label="${TX('Im Kalender speichern','Save to calendar')}">📅</button><button class="btn sm ghost" data-a="th-del" data-id="${x.id}">✕</button></span></li>`}).join('')}</ul>`:`<p class="empty">${TX('Noch kein Termin eingetragen.','No appointment entered yet.')}</p>`}
- <form data-form="therapy" class="dform" style="margin-top:10px"><div class="grid2"><label>${TX('Datum','Date')}<input type="date" name="d" required></label><label>${TX('Uhrzeit','Time')}<input type="time" name="t" required></label></div><label>${TX('Notiz (optional, z. B. Praxis, Thema)','Note (optional, e.g. clinic, topic)')}<input name="n" maxlength="80"></label><div class="row end"><button class="btn primary">${TX('Termin speichern','Save appointment')}</button></div></form>`,'sage');
+ <details class="thadd"${nextTh.length?'':' '}><summary class="btn sm">＋ ${TX('Termin eintragen','Add appointment')}</summary><form data-form="therapy" class="dform" style="margin-top:10px"><div class="grid2"><label>${TX('Datum','Date')}<input type="date" name="d" required></label><label>${TX('Uhrzeit','Time')}<input type="time" name="t" required></label></div><label>${TX('Notiz (optional, z. B. Praxis, Thema)','Note (optional, e.g. clinic, topic)')}<input name="n" maxlength="80"></label><div class="row end"><button class="btn primary">${TX('Termin speichern','Save appointment')}</button></div></form></details>`,'sage');
  out+=freshCard()+actCard();
  out+=tipCard();
  if(!S.onboarded)out+=card(L('onbTitle'),`<p>${L('onbBody')}</p><ol>${L('onbSteps').map(x=>`<li>${x}</li>`).join('')}</ol><div class="row"><button class="btn primary" data-a="onboard">${L('gotIt')}</button><button class="btn" data-a="examples">${L('addExamples')}</button></div>`,'soft');
@@ -1406,7 +1410,7 @@ function exportData(){S.lastExport=todayStr();save();const a=document.createElem
 function weekText(){const td=todayStr();let o=`${TX('Tagebuch-Zusammenfassung','Diary summary')} (${fmtDate(addDays(td,-6))} – ${fmtDate(td)})\n`;for(let i=-6;i<=0;i++){const d=addDays(td,i),x=S.diary[d]||{emo:{},urge:{}},ci=S.checkins[d]||{},sk=Object.keys(S.skillLog[d]||{}).map(id=>(SKILLS.find(s=>s.id===id)||{}).n?.[li()]).filter(Boolean);
  o+=`\n${fmtDate(d)} — ${TX('Stimmung','mood')} ${ci.mood||'–'}/5, ${TX('Energie','energy')} ${ci.energy||'–'}, ${TX('Schlaf','sleep')} ${x.sleep||'–'}\n  ${TX('Gefühle','Emotions')}: ${Object.entries(x.emo||{}).map(([k,v])=>k+' '+v).join(', ')||'–'}\n  ${TX('Dränge','Urges')}: ${Object.entries(x.urge||{}).map(([k,v])=>k+' '+v).join(', ')||'–'}\n  Skills: ${sk.join(', ')||'–'}\n`}return o}
 function setLang(v){S.settings.lang=v;LANG=v;document.documentElement.lang=v;save();render()}
-function sndTest(k){try{SOUNDS[S.settings.snd[k]].play(S.settings.volume)}catch(e){}}
+function sndTest(k){try{SOUNDS[S.settings.snd[k]].play(k==='tap'?0.6:1)}catch(e){}}
 const ACT={
  nav:d=>{ui.view=d.v;ui.process=false;closeDialog();render();scrollTo(0,0)},
  'th-del':d=>{S.therapy=(S.therapy||[]).filter(x=>x.id!==d.id);commit()},
@@ -1491,7 +1495,7 @@ const ACT={
 document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el)return;const f=ACT[el.dataset.a];if(f)f(el.dataset,e)});
 document.addEventListener('click',e=>{const g=e.target.closest('[data-guide]');if(g){e.preventDefault();const n=$('#g'+g.dataset.guide);n&&n.scrollIntoView({behavior:'smooth',block:'start'})}});
 
-document.addEventListener('click',e=>{const el=e.target.closest('.pill,.btn,.check,.ib,.navb,.tb,.mood button,.gr,.kitgrid button');if(!el||el.disabled)return;if(S.settings.sound&&S.settings.tapSound!==false){try{(SOUNDS[S.settings.snd.tap]||SOUNDS.tick).play(S.settings.volume)}catch(x){}}});
+document.addEventListener('click',e=>{const el=e.target.closest('.pill,.btn,.check,.ib,.navb,.tb,.mood button,.gr,.kitgrid button');if(!el||el.disabled)return;if(S.settings.sound&&S.settings.tapSound!==false){try{(SOUNDS[S.settings.snd.tap]||SOUNDS.tick).play(0.6)}catch(x){}}});
 const FORMS={
  act:f=>{(S.actlog=S.actlog||[]).push({ts:Date.now(),act:f.act.value,b:+f.b.value,a:+f.a.value});commit();toast(TX('Gespeichert. Gut, dass du hingeschaut hast.','Saved. Good that you looked.'))},
  therapy:f=>{const d=f.d.value,t=f.t.value;if(!d||!t)return;S.therapy=S.therapy||[];S.therapy.push({id:uid(),when:d+'T'+t,note:f.n.value.trim()});commit();toast(TX('Termin gespeichert. 🗓','Appointment saved. 🗓'))},
@@ -1512,7 +1516,7 @@ document.addEventListener('change',e=>{const el=e.target;
  else if(el.dataset.note==='checkin'){const c=S.checkins[todayStr()]||(S.checkins[todayStr()]={});c.note=el.value;save()}
  else if(el.dataset.note==='diary'){dia(todayStr()).note=el.value;save()}
  else if(el.dataset.rev!==undefined){const R=S.reviews[weekKey()];R.steps[+el.dataset.rev]=el.checked;save()}
- else if(el.id==='importFile'&&el.files[0]){const r=new FileReader();r.onload=()=>{try{const o=JSON.parse(r.result);if(!Array.isArray(o.tasks))throw 0;if(confirm(TX('Aktuelle Daten durch dieses Backup ersetzen?','Replace current data with this backup?'))){const d=defaults();S=Object.assign(d,o);S.settings=Object.assign(d.settings,o.settings||{});save();render();toast(TX('Backup wiederhergestellt.','Backup restored.'))}}catch(x){toast(TX('Das ist keine Cozy-Focus-Sicherung.','That file doesn’t look like a Cozy Focus backup.'))}};r.readAsText(el.files[0])}});
+ else if(el.id==='importFile'&&el.files[0]){const r=new FileReader();r.onload=()=>{try{const o=JSON.parse(r.result);if(!Array.isArray(o.tasks))throw 0;if(confirm(TX('Aktuelle Daten durch dieses Backup ersetzen?','Replace current data with this backup?'))){const d=defaults();S=Object.assign(d,o);S.settings=Object.assign(d.settings,o.settings||{});S.settings.snd=Object.assign({done:'pop',timer:'bowl',tap:'tick',remind:'harp'},(o.settings||{}).snd||{});LANG=S.settings.lang==='en'?'en':'de';save();applyTheme();render();toast(TX('Backup wiederhergestellt.','Backup restored.'))}}catch(x){toast(TX('Das ist keine Cozy-Focus-Sicherung.','That file doesn’t look like a Cozy Focus backup.'))}};r.readAsText(el.files[0])}});
 document.addEventListener('input',e=>{const el=e.target;if(el.id==='skillQ'){ui.skillQ=el.value;const pos=el.selectionStart;render();const n=$('#skillQ');n.focus();n.setSelectionRange(pos,pos)}
  if(el.id==='emoI0')$('#i0v').textContent=el.value;if(el.id==='emoI1')$('#i1v').textContent=el.value});
 document.addEventListener('keydown',e=>{
